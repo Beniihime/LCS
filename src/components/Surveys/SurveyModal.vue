@@ -486,15 +486,15 @@ watch(() => [props.visible, props.surveyId], ([visible, surveyId]) => {
 .survey-modal-questions {
     display: flex;
     flex-direction: column;
-    gap: 0.75rem;
+    gap: 1rem;
 }
 
 .survey-modal-footer {
     display: flex;
     justify-content: flex-end;
-    gap: 0.6rem;
+    gap: 0.75rem;
     flex-wrap: wrap;
-    padding-top: 0.65rem;
+    padding-top: 0.75rem;
     border-top: 1px dashed var(--p-grey-4);
 }
 

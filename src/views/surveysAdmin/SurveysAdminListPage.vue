@@ -7,6 +7,13 @@
             </div>
             <div class="admin-panel-actions">
                 <Button
+                    icon="pi pi-filter"
+                    outlined
+                    severity="secondary"
+                    aria-label="Фильтры"
+                    @click="filtersVisible = !filtersVisible"
+                />
+                <Button
                     v-if="canCreate"
                     label="Создать опрос"
                     icon="pi pi-plus"
@@ -23,7 +30,7 @@
             </div>
         </div>
 
-        <div class="admin-filters">
+        <div v-if="filtersVisible" class="admin-filters">
             <Select
                 v-model="filters.status"
                 :options="statusOptions"
@@ -32,7 +39,25 @@
                 placeholder="Статус"
                 showClear
             />
-            <InputText v-model="filters.templateId" placeholder="ID шаблона" />
+            <Select
+                v-if="canReadTemplatesList && !templateOptionsError"
+                v-model="filters.templateId"
+                :options="templateOptions"
+                optionLabel="label"
+                optionValue="value"
+                :loading="templatesLoading"
+                :disabled="templatesLoading"
+                :placeholder="templatesLoading ? 'Загрузка шаблонов…' : 'Шаблон'"
+                filter
+                showClear
+                class="w-full"
+            />
+            <InputText
+                v-else
+                v-model="filters.templateId"
+                placeholder="ID шаблона"
+                class="w-full"
+            />
             <Button label="Применить" icon="pi pi-filter" @click="applyFilters" />
         </div>
 
@@ -92,7 +117,7 @@
                     <div class="admin-survey-card-actions" @click.stop>
                         <Button icon="pi pi-pencil" text rounded aria-label="Открыть" @click="openSurvey(survey)" />
                         <Button
-                            v-if="(canUpdate || canManageAll) && survey.status !== 'active'"
+                            v-if="(canUpdate || canManageAll) && ['draft', 'closed'].includes(survey.status)"
                             icon="pi pi-play"
                             text
                             rounded
@@ -134,29 +159,33 @@
 
         <Dialog v-model:visible="createVisible" header="Новый опрос" modal :draggable="false" class="survey-admin-dialog" :style="{ width: '100%', maxWidth: '640px' }">
             <div class="admin-form">
-                <label>Название</label>
-                <InputText v-model="createForm.title" class="w-full" />
+                <div class="admin-field">
+                    <label>Название</label>
+                    <InputText v-model="createForm.title" class="w-full" />
+                </div>
 
-                <label>Описание</label>
-                <Textarea v-model="createForm.description" rows="3" autoResize class="w-full" />
+                <div class="admin-field">
+                    <label>Описание</label>
+                    <Textarea v-model="createForm.description" rows="3" autoResize class="w-full" />
+                </div>
 
                 <div class="admin-form-grid">
-                    <div>
+                    <div class="admin-field">
                         <label>Статус</label>
                         <Select v-model="createForm.status" :options="statusOptions" optionLabel="label" optionValue="value" class="w-full" />
                     </div>
-                    <div>
+                    <div class="admin-field">
                         <label>Анонимность</label>
                         <Select v-model="createForm.anonymousMode" :options="anonymousOptions" optionLabel="label" optionValue="value" class="w-full" />
                     </div>
                 </div>
 
                 <div class="admin-form-grid">
-                    <div>
+                    <div class="admin-field">
                         <label>Начало</label>
                         <DatePicker v-model="createForm.startsAt" dateFormat="dd.mm.yy" showButtonBar class="w-full" />
                     </div>
-                    <div>
+                    <div class="admin-field">
                         <label>Окончание</label>
                         <DatePicker v-model="createForm.endsAt" dateFormat="dd.mm.yy" showButtonBar class="w-full" />
                     </div>
@@ -197,6 +226,7 @@ import {
     deleteAdminSurvey,
     getAdminAllSurveys,
     getAdminMySurveys,
+    getAdminTemplates,
     publishAdminAllSurvey,
     publishAdminSurvey,
 } from '@/api/surveysAdmin.js';
@@ -213,10 +243,14 @@ const pageSize = ref(10);
 const loading = ref(false);
 const creating = ref(false);
 const createVisible = ref(false);
+const filtersVisible = ref(false);
+const templates = ref([]);
+const templatesLoading = ref(false);
+const templateOptionsError = ref(false);
 
 const filters = reactive({
     status: null,
-    templateId: '',
+    templateId: null,
 });
 
 const statusOptions = [
@@ -269,6 +303,11 @@ const canCreate = computed(() => permissionStore.hasPermission('SurveysAdmin', '
 const canUpdate = computed(() => permissionStore.hasPermission('SurveysAdmin', 'Update'));
 const canDelete = computed(() => permissionStore.hasPermission('SurveysAdmin', 'Delete'));
 const canManageAll = computed(() => permissionStore.hasPermission('SurveysAdmin', 'ManageAll'));
+const canReadTemplatesList = computed(() => permissionStore.hasPermission('SurveysTemplates', 'Read'));
+const templateOptions = computed(() => templates.value.map((template) => ({
+    label: template.title || template.id,
+    value: template.id,
+})));
 
 const loadSurveys = async () => {
     loading.value = true;
@@ -296,6 +335,23 @@ const loadSurveys = async () => {
         });
     } finally {
         loading.value = false;
+    }
+};
+
+const loadTemplateOptions = async () => {
+    if (!canReadTemplatesList.value) return;
+
+    templatesLoading.value = true;
+    templateOptionsError.value = false;
+
+    try {
+        const response = await getAdminTemplates();
+        templates.value = Array.isArray(response.data?.templates) ? response.data.templates : [];
+    } catch {
+        templates.value = [];
+        templateOptionsError.value = true;
+    } finally {
+        templatesLoading.value = false;
     }
 };
 
@@ -405,7 +461,10 @@ const remove = (survey) => {
     });
 };
 
-onMounted(loadSurveys);
+onMounted(() => {
+    loadSurveys();
+    loadTemplateOptions();
+});
 </script>
 
 <style scoped>
@@ -459,8 +518,8 @@ onMounted(loadSurveys);
 
 .admin-surveys-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-    gap: 0.9rem;
+    grid-template-columns: repeat(auto-fit, minmax(clamp(260px, 45vw, 340px), 1fr));
+    gap: 0.85rem;
 }
 
 .admin-survey-card {
@@ -518,9 +577,8 @@ onMounted(loadSurveys);
     margin: 0;
     font-size: 1.02rem;
     line-height: 1.3;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    white-space: normal;
+    overflow-wrap: anywhere;
 }
 
 .admin-survey-card-body p {
@@ -563,29 +621,6 @@ onMounted(loadSurveys);
     border-top: 1px dashed var(--p-grey-4);
 }
 
-.admin-form {
-    display: flex;
-    flex-direction: column;
-    gap: 0.55rem;
-}
-
-.admin-form label {
-    font-size: 0.78rem;
-    color: var(--p-grey-1);
-}
-
-.admin-form-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.75rem;
-}
-
-.admin-checkbox-row {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-}
-
 @media (max-width: 900px) {
     .admin-filters {
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -593,8 +628,7 @@ onMounted(loadSurveys);
 }
 
 @media (max-width: 600px) {
-    .admin-filters,
-    .admin-form-grid {
+    .admin-filters {
         grid-template-columns: 1fr;
     }
 }

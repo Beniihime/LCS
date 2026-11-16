@@ -50,7 +50,7 @@ const allTabs = [
     { label: 'Шаблоны', icon: 'pi pi-copy', path: '/surveys/admin/templates', resource: 'SurveysTemplates' },
     { label: 'Серии', icon: 'pi pi-sitemap', path: '/surveys/admin/series', resource: 'SurveysTemplates' },
     { label: 'Поля', icon: 'pi pi-sliders-h', path: '/surveys/admin/fields', resource: 'SurveysAudience' },
-    { label: 'Пресеты', icon: 'pi pi-bookmark', path: '/surveys/admin/presets', resource: 'SurveysAudience' },
+    //{ label: 'Пресеты', icon: 'pi pi-bookmark', path: '/surveys/admin/presets', resource: 'SurveysAudience' },
     { label: 'Результаты', icon: 'pi pi-chart-bar', path: '/surveys/admin/results', resource: 'SurveysResults' },
 ];
 
@@ -172,6 +172,8 @@ const isActive = (tab) => route.path === tab.path || route.path.startsWith(`${ta
 }
 
 .survey-admin-dialog .admin-form {
+    display: flex;
+    flex-direction: column;
     gap: 1rem;
     padding: 0.25rem 0;
 }
@@ -192,7 +194,31 @@ const isActive = (tab) => route.path === tab.path || route.path.startsWith(`${ta
 }
 
 .survey-admin-dialog .admin-form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 1rem 1.25rem;
+}
+
+.survey-admin-dialog .admin-form-grid > div {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    min-width: 0;
+}
+
+.survey-admin-dialog .admin-checkbox-row {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.65rem 0.75rem;
+    border-radius: 12px;
+    background: rgba(var(--p-blue-500-rgb), 0.04);
+}
+
+.survey-admin-dialog .admin-checkbox-row label {
+    font-size: 0.85rem;
+    font-weight: 500;
+    cursor: pointer;
 }
 
 .survey-admin-dialog .admin-form .p-inputtext,
@@ -207,6 +233,12 @@ const isActive = (tab) => route.path === tab.path || route.path.startsWith(`${ta
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     font-size: 0.8rem;
     line-height: 1.45;
+}
+
+@media (max-width: 700px) {
+    .survey-admin-dialog .admin-form-grid {
+        grid-template-columns: 1fr;
+    }
 }
 
 @media (max-width: 600px) {

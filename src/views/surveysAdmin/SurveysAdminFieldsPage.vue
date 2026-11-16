@@ -30,37 +30,45 @@
 
         <Dialog v-model:visible="dialogVisible" :header="editingId ? 'Изменить поле' : 'Новое поле'" modal :draggable="false" class="survey-admin-dialog" :style="{ width: '100%', maxWidth: '680px' }">
             <div class="admin-form">
-                <label>Код</label>
-                <InputText v-model="form.code" class="w-full" />
-                <label>Название</label>
-                <InputText v-model="form.label" class="w-full" />
+                <div class="admin-field">
+                    <label>Код</label>
+                    <InputText v-model="form.code" class="w-full" />
+                </div>
+                <div class="admin-field">
+                    <label>Название</label>
+                    <InputText v-model="form.label" class="w-full" />
+                </div>
                 <div class="admin-form-grid">
-                    <div><label>Тип поля</label><InputText v-model="form.fieldType" class="w-full" /></div>
-                    <div>
+                    <div class="admin-field"><label>Тип поля</label><InputText v-model="form.fieldType" class="w-full" /></div>
+                    <div class="admin-field">
                         <label>Вид значения</label>
                         <Select v-model="form.valueType" :options="valueTypeOptions" optionLabel="label" optionValue="value" class="w-full" />
                     </div>
                 </div>
                 <div class="admin-form-grid">
-                    <div>
+                    <div class="admin-field">
                         <label>Источник</label>
                         <Select v-model="form.sourceKind" :options="sourceKindOptions" optionLabel="label" optionValue="value" class="w-full" />
                     </div>
-                    <div><label>Система</label><InputText v-model="form.systemType" class="w-full" /></div>
+                    <div class="admin-field"><label>Система</label><InputText v-model="form.systemType" class="w-full" /></div>
                 </div>
-                <label>Путь</label>
-                <InputText v-model="form.path" class="w-full" />
-                <label>Операторы</label>
-                <MultiSelect
-                    v-model="form.operators"
-                    :options="operatorOptions"
-                    optionLabel="label"
-                    optionValue="value"
-                    display="chip"
-                    filter
-                    placeholder="Выберите операторы"
-                    class="w-full"
-                />
+                <div class="admin-field">
+                    <label>Путь</label>
+                    <InputText v-model="form.path" class="w-full" />
+                </div>
+                <div class="admin-field">
+                    <label>Операторы</label>
+                    <MultiSelect
+                        v-model="form.operators"
+                        :options="operatorOptions"
+                        optionLabel="label"
+                        optionValue="value"
+                        display="chip"
+                        filter
+                        placeholder="Выберите операторы"
+                        class="w-full"
+                    />
+                </div>
             </div>
             <template #footer>
                 <Button label="Отмена" severity="secondary" text @click="dialogVisible = false" />
@@ -257,9 +265,5 @@ onMounted(loadFields);
 .admin-panel-head p { margin: 0.35rem 0 0; color: var(--p-grey-1); }
 .admin-panel-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
 .admin-row-actions { display: flex; gap: 0.15rem; }
-.admin-form { display: flex; flex-direction: column; gap: 0.55rem; }
-.admin-form label { font-size: 0.78rem; color: var(--p-grey-1); }
-.admin-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
-@media (max-width: 700px) { .admin-form-grid { grid-template-columns: 1fr; } }
 </style>
 

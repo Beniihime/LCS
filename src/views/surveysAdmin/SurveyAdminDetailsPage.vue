@@ -10,12 +10,13 @@
                 <Tag :value="statusLabel(survey?.status)" :severity="statusSeverity(survey?.status)" />
                 <div class="admin-status-buttons">
                     <Button
-                        v-if="canChangeStatus && ['draft', 'closed', 'archived'].includes(survey?.status)"
+                        v-if="canChangeStatus && ['draft', 'closed'].includes(survey?.status)"
                         label="Активировать"
                         icon="pi pi-play"
                         size="small"
                         outlined
                         severity="success"
+                        title="Активировать опрос"
                         :loading="changingStatus"
                         @click="publishSurvey"
                     />
@@ -26,8 +27,20 @@
                         size="small"
                         outlined
                         severity="warn"
+                        title="Закрыть опрос"
                         :loading="changingStatus"
                         @click="closeSurvey"
+                    />
+                    <Button
+                        v-if="canChangeStatus && survey?.status === 'closed'"
+                        label="Архивировать"
+                        icon="pi pi-box"
+                        size="small"
+                        outlined
+                        severity="secondary"
+                        title="Архивировать опрос"
+                        :loading="changingStatus"
+                        @click="archiveSurvey"
                     />
                 </div>
             </div>
@@ -546,6 +559,29 @@ const closeSurvey = async () => {
         await loadSurvey();
     } catch (requestError) {
         toast.add({ severity: 'error', summary: 'Не удалось закрыть', detail: getApiErrorMessage(requestError), life: 4000 });
+    } finally {
+        changingStatus.value = false;
+    }
+};
+
+const archiveSurvey = async () => {
+    changingStatus.value = true;
+    try {
+        const payload = { ...buildSurveyPayload(), status: 'archived' };
+        const response = await (canManageAll.value
+            ? updateAdminAllSurvey(id.value, payload)
+            : updateAdminSurvey(id.value, payload));
+
+        survey.value = {
+            ...(survey.value || {}),
+            ...(response.data || {}),
+            status: 'archived',
+        };
+        fillForm(survey.value);
+
+        toast.add({ severity: 'success', summary: 'Опрос архивирован', life: 3000 });
+    } catch (requestError) {
+        toast.add({ severity: 'error', summary: 'Не удалось архивировать', detail: getApiErrorMessage(requestError), life: 4000 });
     } finally {
         changingStatus.value = false;
     }

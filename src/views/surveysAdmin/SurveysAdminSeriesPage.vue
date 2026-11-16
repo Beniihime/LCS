@@ -8,77 +8,104 @@
             </div>
         </div>
 
-        <DataTable :value="series" :loading="loading" dataKey="id">
-            <Column field="title" header="Название" />
-            <Column header="Статус" style="width: 8rem">
-                <template #body="{ data }">
-                    <Tag :value="statusLabel(data.status)" :severity="statusSeverity(data.status)" />
-                </template>
-            </Column>
-            <Column header="Шаблон">
-                <template #body="{ data }">{{ templateTitle(data.templateId) }}</template>
-            </Column>
-            <Column header="Экземпляров" style="width: 9rem">
-                <template #body="{ data }">{{ data.surveys?.length || 0 }}</template>
-            </Column>
-            <Column header="Действия" style="min-width: 18rem">
-                <template #body="{ data }">
-                    <div class="admin-row-actions">
-                        <Button icon="pi pi-eye" text rounded aria-label="Просмотр" @click="showDetails(data)" />
-                        <Button
-                            v-if="canUpdate && data.status === 'draft'"
-                            label="Активировать"
-                            icon="pi pi-play"
-                            size="small"
-                            outlined
-                            severity="success"
-                            @click="publish(data)"
-                        />
-                        <Button
-                            v-if="canUpdate && data.status === 'active'"
-                            label="Закрыть"
-                            icon="pi pi-stop"
-                            size="small"
-                            outlined
-                            severity="warn"
-                            @click="close(data)"
-                        />
-                        <Button
-                            v-if="canUpdate && data.status === 'closed'"
-                            label="Активировать"
-                            icon="pi pi-play"
-                            size="small"
-                            outlined
-                            severity="success"
-                            @click="publish(data)"
-                        />
-                        <Button
-                            v-if="canUpdate && data.status === 'closed'"
-                            label="В архив"
-                            icon="pi pi-box"
-                            size="small"
-                            outlined
-                            severity="secondary"
-                            @click="archive(data)"
-                        />
-                        <Button v-if="canUpdate" icon="pi pi-pencil" text rounded aria-label="Изменить" @click="openEdit(data)" />
-                    </div>
-                </template>
-            </Column>
-        </DataTable>
+        <div v-if="loading" class="admin-surveys-grid">
+            <article
+                v-for="index in 6"
+                :key="`series-skeleton-${index}`"
+                class="admin-survey-card admin-survey-card--skeleton"
+            >
+                <div class="admin-survey-card-head">
+                    <Skeleton shape="circle" size="2.6rem" />
+                    <Skeleton width="5rem" height="1.4rem" />
+                </div>
+                <div class="admin-survey-card-body">
+                    <Skeleton width="82%" height="1rem" />
+                    <Skeleton width="100%" height="0.75rem" />
+                    <Skeleton width="65%" height="0.75rem" />
+                </div>
+                <Skeleton width="100%" height="2.2rem" />
+            </article>
+        </div>
+
+        <div v-else-if="!series.length" class="admin-empty">
+            <i class="pi pi-inbox"></i>
+            <h4>Серии не найдены</h4>
+            <p>Создайте первую серию опросов.</p>
+        </div>
+
+        <div v-else class="admin-surveys-grid">
+            <article
+                v-for="item in series"
+                :key="item.id"
+                class="admin-survey-card"
+                @click="showDetails(item)"
+            >
+                <div class="admin-survey-card-head">
+                    <span class="admin-survey-card-icon"><i class="pi pi-sitemap"></i></span>
+                    <Tag :value="statusLabel(item.status)" :severity="statusSeverity(item.status)" />
+                </div>
+
+                <div class="admin-survey-card-body">
+                    <h4 :title="item.title">{{ item.title || 'Без названия' }}</h4>
+                </div>
+
+                <div class="admin-survey-card-meta">
+                    <span><i class="pi pi-copy"></i>{{ templateTitle(item.templateId) }}</span>
+                    <span><i class="pi pi-list"></i>Экземпляров: {{ item.surveys?.length || 0 }}</span>
+                </div>
+
+                <div class="admin-survey-card-actions" @click.stop>
+                    <Button icon="pi pi-eye" text rounded aria-label="Просмотр" @click="showDetails(item)" />
+                    <Button
+                        v-if="canUpdate && ['draft', 'closed'].includes(item.status)"
+                        icon="pi pi-play"
+                        text
+                        rounded
+                        severity="success"
+                        aria-label="Активировать"
+                        @click="publish(item)"
+                    />
+                    <Button
+                        v-if="canUpdate && item.status === 'active'"
+                        icon="pi pi-stop"
+                        text
+                        rounded
+                        severity="warn"
+                        aria-label="Закрыть"
+                        @click="close(item)"
+                    />
+                    <Button
+                        v-if="canUpdate && item.status === 'closed'"
+                        icon="pi pi-box"
+                        text
+                        rounded
+                        severity="secondary"
+                        aria-label="В архив"
+                        @click="archive(item)"
+                    />
+                    <Button v-if="canUpdate" icon="pi pi-pencil" text rounded aria-label="Изменить" @click="openEdit(item)" />
+                </div>
+            </article>
+        </div>
 
         <Dialog v-model:visible="createVisible" header="Новая серия" modal :draggable="false" class="survey-admin-dialog" :style="{ width: '100%', maxWidth: '820px' }">
             <div class="admin-form">
-                <label>Название серии</label>
-                <InputText v-model="createForm.title" class="w-full" />
-                <label>Шаблон вопросов</label>
-                <Select v-model="createForm.templateId" :options="templateOptions" optionLabel="label" optionValue="value" filter editable showClear placeholder="Выберите шаблон" class="w-full" />
+                <div class="admin-field">
+                    <label>Название серии</label>
+                    <InputText v-model="createForm.title" class="w-full" />
+                </div>
+                <div class="admin-field">
+                    <label>Шаблон серии</label>
+                    <Select v-model="createForm.templateId" :options="templateOptions" optionLabel="label" optionValue="value" filter editable showClear placeholder="Выберите шаблон" class="w-full" />
+                </div>
                 <div class="admin-checkbox-row">
                     <Checkbox v-model="createForm.isMandatory" binary inputId="series-mandatory" />
                     <label for="series-mandatory">Опросы обязательные</label>
                 </div>
-                <label>Сегменты</label>
-                <SurveySegmentsEditor v-model="createForm.segments" />
+                <div class="admin-field">
+                    <label>Сегменты</label>
+                    <SurveySegmentsEditor v-model="createForm.segments" />
+                </div>
             </div>
             <template #footer>
                 <Button label="Отмена" severity="secondary" text @click="createVisible = false" />
@@ -88,10 +115,14 @@
 
         <Dialog v-model:visible="editVisible" header="Изменить серию" modal :draggable="false" class="survey-admin-dialog" :style="{ width: '100%', maxWidth: '820px' }">
             <div class="admin-form">
-                <label>Название серии</label>
-                <InputText v-model="editForm.title" class="w-full" />
-                <label>Шаблон вопросов</label>
-                <Select v-model="editForm.templateId" :options="templateOptions" optionLabel="label" optionValue="value" filter editable showClear placeholder="Выберите шаблон" class="w-full" />
+                <div class="admin-field">
+                    <label>Название серии</label>
+                    <InputText v-model="editForm.title" class="w-full" />
+                </div>
+                <div class="admin-field">
+                    <label>Шаблон серии</label>
+                    <Select v-model="editForm.templateId" :options="templateOptions" optionLabel="label" optionValue="value" filter editable showClear placeholder="Выберите шаблон" class="w-full" />
+                </div>
             </div>
             <template #footer>
                 <Button label="Отмена" severity="secondary" text @click="editVisible = false" />
@@ -322,9 +353,114 @@ onMounted(() => {
 .admin-panel-head h3 { margin: 0; }
 .admin-panel-head p { margin: 0.35rem 0 0; color: var(--p-grey-1); }
 .admin-panel-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
-.admin-row-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; }
-.admin-form { display: flex; flex-direction: column; gap: 0.55rem; }
-.admin-form label { font-size: 0.78rem; color: var(--p-grey-1); }
-.admin-checkbox-row { display: flex; align-items: center; gap: 0.5rem; }
+
+.admin-surveys-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(clamp(260px, 45vw, 340px), 1fr));
+    gap: 0.85rem;
+}
+
+.admin-survey-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 1rem;
+    border-radius: 16px;
+    border: 1px solid rgba(var(--p-blue-500-rgb), 0.12);
+    background: color-mix(in srgb, var(--p-content-background) 94%, var(--p-primary-color) 6%);
+    cursor: pointer;
+    transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.admin-survey-card:hover {
+    border-color: rgba(var(--p-blue-500-rgb), 0.28);
+    transform: translateY(-2px);
+    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.08);
+}
+
+.admin-survey-card--skeleton {
+    cursor: default;
+    pointer-events: none;
+}
+
+.admin-survey-card-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.admin-survey-card-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.6rem;
+    height: 2.6rem;
+    flex: 0 0 2.6rem;
+    border-radius: 12px;
+    color: var(--p-primary-color);
+    background: rgba(var(--p-blue-500-rgb), 0.12);
+    font-size: 1.15rem;
+}
+
+.admin-survey-card-body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    flex: 1;
+    min-width: 0;
+}
+
+.admin-survey-card-body h4 {
+    margin: 0;
+    font-size: 1.02rem;
+    line-height: 1.3;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.admin-survey-card-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 0.9rem;
+    color: var(--p-grey-1);
+    font-size: 0.78rem;
+}
+
+.admin-survey-card-meta span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+}
+
+.admin-survey-card-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.15rem;
+    margin-top: auto;
+    padding-top: 0.5rem;
+    border-top: 1px dashed var(--p-grey-4);
+}
+
+.admin-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 2rem;
+    color: var(--p-grey-1);
+    text-align: center;
+}
+
+.admin-empty i {
+    font-size: 1.8rem;
+    color: var(--p-primary-color);
+}
+
+@media (max-width: 700px) {
+    .admin-surveys-grid {
+        grid-template-columns: 1fr;
+    }
+}
 </style>
 

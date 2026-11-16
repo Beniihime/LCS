@@ -45,36 +45,40 @@
         >
             <div class="admin-form">
                 <div class="admin-form-grid">
-                    <div>
+                    <div class="admin-field">
                         <label>Тип</label>
                         <Select v-model="form.type" :options="questionTypeOptions" optionLabel="label" optionValue="value" class="w-full" />
                     </div>
-                    <div>
+                    <div class="admin-field">
                         <label>Заголовок</label>
                         <InputText v-model="form.title" class="w-full" />
                     </div>
                 </div>
 
-                <label>Подсказка</label>
-                <InputText v-model="form.helpText" class="w-full" />
+                <div class="admin-field">
+                    <label>Подсказка</label>
+                    <InputText v-model="form.helpText" class="w-full" />
+                </div>
 
                 <div class="admin-checkbox-row">
                     <Checkbox v-model="form.isRequired" binary inputId="template-question-required" />
                     <label for="template-question-required">Обязательный</label>
                 </div>
 
-                <div v-if="['single', 'multi', 'select'].includes(form.type)">
+                <div v-if="['single', 'multi', 'select'].includes(form.type)" class="admin-field">
                     <label>Варианты ответа</label>
                     <SurveyOptionsEditor v-model="form.options" />
                 </div>
 
                 <div v-if="['scale', 'rating'].includes(form.type)" class="admin-form-grid">
-                    <div><label>Минимум</label><InputNumber v-model="form.scaleMin" :useGrouping="false" class="w-full" /></div>
-                    <div><label>Максимум</label><InputNumber v-model="form.scaleMax" :useGrouping="false" class="w-full" /></div>
+                    <div class="admin-field"><label>Минимум</label><InputNumber v-model="form.scaleMin" :useGrouping="false" class="w-full" /></div>
+                    <div class="admin-field"><label>Максимум</label><InputNumber v-model="form.scaleMax" :useGrouping="false" class="w-full" /></div>
                 </div>
 
-                <label>Показывать при условии</label>
-                <ConditionNodeEditor v-model="form.showWhen" allow-answer :questions="items" />
+                <div class="admin-field">
+                    <label>Показывать при условии</label>
+                    <ConditionNodeEditor v-model="form.showWhen" allow-answer :questions="items" />
+                </div>
             </div>
 
             <template #footer>
@@ -304,29 +308,6 @@ const removeQuestion = (index) => {
     display: flex;
     gap: 0.1rem;
     flex-wrap: wrap;
-}
-
-.admin-form {
-    display: flex;
-    flex-direction: column;
-    gap: 0.55rem;
-}
-
-.admin-form-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-    gap: 0.55rem;
-}
-
-.admin-form label {
-    font-size: 0.78rem;
-    color: var(--p-grey-1);
-}
-
-.admin-checkbox-row {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
 }
 
 .admin-hint {

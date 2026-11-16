@@ -217,7 +217,7 @@ const handleInnInput = (value) => {
 .survey-question {
     display: flex;
     flex-direction: column;
-    gap: 0.55rem;
+    gap: 0.5rem;
     padding: 1rem;
     border-radius: 16px;
     border: 1px solid rgba(var(--p-blue-500-rgb), 0.12);
@@ -246,7 +246,8 @@ const handleInnInput = (value) => {
 }
 
 .survey-question-label {
-    font-weight: 700;
+    color: var(--p-text-color);
+    font-weight: 600;
     line-height: 1.35;
 }
 
@@ -258,11 +259,11 @@ const handleInnInput = (value) => {
     margin: 0;
     color: var(--p-grey-1);
     font-size: 0.8rem;
-    line-height: 1.4;
+    line-height: 1.45;
 }
 
 .survey-question-error {
-    margin: 0;
+    margin: 0.1rem 0 0;
     color: var(--p-red-500);
     font-size: 0.78rem;
     line-height: 1.35;
@@ -271,13 +272,13 @@ const handleInnInput = (value) => {
 .survey-options {
     display: flex;
     flex-direction: column;
-    gap: 0.45rem;
+    gap: 0.5rem;
 }
 
 .survey-option {
     display: flex;
     align-items: flex-start;
-    gap: 0.55rem;
+    gap: 0.6rem;
     min-width: 0;
 }
 

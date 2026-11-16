@@ -27,10 +27,14 @@
 
         <Dialog v-model:visible="dialogVisible" :header="editingId ? 'Изменить пресет' : 'Новый пресет'" modal :draggable="false" class="survey-admin-dialog" :style="{ width: '100%', maxWidth: '720px' }">
             <div class="admin-form">
-                <label>Название</label>
-                <InputText v-model="form.name" class="w-full" />
-                <label>Условие пресета</label>
-                <ConditionNodeEditor v-model="form.condition" />
+                <div class="admin-field">
+                    <label>Название</label>
+                    <InputText v-model="form.name" class="w-full" />
+                </div>
+                <div class="admin-field">
+                    <label>Условие</label>
+                    <ConditionNodeEditor v-model="form.condition" />
+                </div>
             </div>
             <template #footer>
                 <Button label="Отмена" severity="secondary" text @click="dialogVisible = false" />
@@ -143,8 +147,7 @@ onMounted(loadPresets);
 .admin-panel-head p { margin: 0.35rem 0 0; color: var(--p-grey-1); }
 .admin-panel-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
 .admin-row-actions { display: flex; gap: 0.15rem; }
-.admin-form { display: flex; flex-direction: column; gap: 0.55rem; }
-.admin-form label { font-size: 0.78rem; color: var(--p-grey-1); }
+
 .admin-code { font-size: 0.72rem; color: var(--p-grey-1); }
 </style>
 

@@ -93,7 +93,7 @@ const removeOption = (index) => {
 .options-editor {
     display: flex;
     flex-direction: column;
-    gap: 0.5rem;
+    gap: 0.6rem;
 }
 
 .options-empty {
@@ -107,14 +107,14 @@ const removeOption = (index) => {
 .options-list {
     display: flex;
     flex-direction: column;
-    gap: 0.35rem;
+    gap: 0.5rem;
 }
 
 .option-row {
     display: grid;
     grid-template-columns: 1.6rem 1.7rem minmax(0, 1fr) auto;
     align-items: center;
-    gap: 0.35rem;
+    gap: 0.5rem;
 }
 
 .option-drag {

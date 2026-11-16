@@ -16,7 +16,7 @@
         </div>
 
         <div v-else class="segments-list">
-            <article v-for="(segment, index) in items" :key="segment.key || index" class="segment-card">
+            <article v-for="(segment, index) in items" :key="`${segment.key || 'segment'}-${index}`" class="segment-card">
                 <div class="segment-card-main">
                     <div class="segment-card-title">
                         <strong>{{ segment.title || segment.key || 'Сегмент' }}</strong>
@@ -45,29 +45,31 @@
         >
             <div class="admin-form">
                 <div class="admin-form-grid">
-                    <div>
+                    <div class="admin-field">
                         <label>Ключ сегмента</label>
                         <InputText v-model="form.key" class="w-full" placeholder="Например, ИС-21" />
                     </div>
-                    <div>
+                    <div class="admin-field">
                         <label>Название</label>
                         <InputText v-model="form.title" class="w-full" />
                     </div>
                 </div>
 
                 <div class="admin-form-grid">
-                    <div>
+                    <div class="admin-field">
                         <label>Начало</label>
                         <DatePicker v-model="form.startsAt" dateFormat="dd.mm.yy" showTime class="w-full" />
                     </div>
-                    <div>
+                    <div class="admin-field">
                         <label>Окончание</label>
                         <DatePicker v-model="form.endsAt" dateFormat="dd.mm.yy" showTime class="w-full" />
                     </div>
                 </div>
 
-                <label>Вопросы сегмента</label>
-                <SurveyQuestionsEditor v-model="form.questions" />
+                <div class="admin-field">
+                    <label>Вопросы сегмента</label>
+                    <SurveyQuestionsEditor v-model="form.questions" />
+                </div>
             </div>
 
             <template #footer>
@@ -118,8 +120,23 @@ watch(() => props.modelValue, (value) => {
 
 const emitItems = () => emit('update:modelValue', clone(items.value));
 
+const segmentIdentity = (segment) => {
+    const key = String(segment?.key || '').trim();
+    const title = String(segment?.title || '').trim();
+
+    return key || title ? `${key}::${title}` : '';
+};
+
 const applyElectiveSegments = (segments) => {
-    items.value = clone(segments);
+    const merged = new Map();
+    items.value.forEach((segment, index) => {
+        merged.set(segmentIdentity(segment) || `existing-${index}`, segment);
+    });
+    (segments || []).forEach((segment, index) => {
+        merged.set(segmentIdentity(segment) || `new-${Date.now()}-${index}`, segment);
+    });
+
+    items.value = clone([...merged.values()]);
     emitItems();
     toast.add({
         severity: 'success',
@@ -252,20 +269,4 @@ const formatDate = (value) => {
     gap: 0.1rem;
 }
 
-.admin-form {
-    display: flex;
-    flex-direction: column;
-    gap: 0.65rem;
-}
-
-.admin-form-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-    gap: 0.65rem;
-}
-
-.admin-form label {
-    font-size: 0.78rem;
-    color: var(--p-grey-1);
-}
 </style>

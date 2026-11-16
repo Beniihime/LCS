@@ -159,8 +159,36 @@
             <div v-if="!isValueless" class="condition-value">
                 <label>Значение</label>
 
+                <MultiSelect
+                    v-if="isGroupField && isListOperator"
+                    :modelValue="groupValue"
+                    :options="surveyGroups.options"
+                    optionLabel="label"
+                    optionValue="value"
+                    display="chip"
+                    filter
+                    :loading="surveyGroups.isLoading"
+                    placeholder="Выберите группы"
+                    class="w-full"
+                    @update:modelValue="onGroupValueChange"
+                />
+
                 <Select
-                    v-if="valueType === 'boolean'"
+                    v-else-if="isGroupField"
+                    :modelValue="groupSingleValue"
+                    :options="surveyGroups.options"
+                    optionLabel="label"
+                    optionValue="value"
+                    filter
+                    showClear
+                    :loading="surveyGroups.isLoading"
+                    placeholder="Выберите группу"
+                    class="w-full"
+                    @update:modelValue="onGroupSingleChange"
+                />
+
+                <Select
+                    v-else-if="valueType === 'boolean'"
                     :modelValue="boolValue"
                     :options="booleanOptions"
                     optionLabel="label"
@@ -192,6 +220,10 @@
                     class="w-full"
                     @update:modelValue="onStringChange"
                 />
+
+                <small v-if="isGroupField && surveyGroups.error" class="condition-warning">
+                    Не удалось загрузить список групп.
+                </small>
             </div>
 
             <small v-if="leafWarning" class="condition-warning">{{ leafWarning }}</small>
@@ -200,8 +232,9 @@
 </template>
 
 <script setup>
-import { computed } from 'vue';
+import { computed, watch } from 'vue';
 import { useSurveyFieldRegistry } from '@/stores/surveyFieldRegistry.js';
+import { useSurveyGroups } from '@/stores/surveyGroups.js';
 
 const props = defineProps({
     node: { type: Object, required: true },
@@ -212,6 +245,7 @@ const props = defineProps({
 
 const emit = defineEmits(['change', 'remove']);
 const fieldRegistry = useSurveyFieldRegistry();
+const surveyGroups = useSurveyGroups();
 
 const groupTypes = [
     { label: 'И', value: 'and' },
@@ -237,6 +271,7 @@ const allOperators = [
 ];
 
 const operatorLabels = Object.fromEntries(allOperators.map((op) => [op.value, op.label]));
+const operatorByValue = new Map(allOperators.map((op) => [op.value, op]));
 const numericOps = new Set(['gt', 'gte', 'lt', 'lte']);
 const listOps = new Set(['in', 'not_in']);
 const valuelessOps = new Set(['is_set', 'is_not_set']);
@@ -262,9 +297,55 @@ const selectedField = computed(() => (
     target.value === 'user' ? fieldRegistry.getField(props.node.field) : null
 ));
 
+const isGroupFieldDefinition = (field) => (
+    String(field?.code || '').trim().toLowerCase() === 'group'
+);
+
+const defaultOperatorForField = (field) => {
+    const operators = Array.isArray(field?.operators)
+        ? field.operators.filter((value) => operatorByValue.has(value))
+        : [];
+
+    return operators[0] || 'eq';
+};
+
+const isGroupField = computed(() => (
+    target.value === 'user' && isGroupFieldDefinition(selectedField.value)
+));
+
+const groupValue = computed(() => {
+    if (Array.isArray(props.node.listValue) && props.node.listValue.length) {
+        return props.node.listValue.map(String);
+    }
+
+    if (props.node.stringValue !== null
+        && props.node.stringValue !== undefined
+        && props.node.stringValue !== '') {
+        return [String(props.node.stringValue)];
+    }
+
+    return [];
+});
+
+const groupSingleValue = computed(() => {
+    if (props.node.stringValue !== null
+        && props.node.stringValue !== undefined
+        && props.node.stringValue !== '') {
+        return String(props.node.stringValue);
+    }
+
+    if (Array.isArray(props.node.listValue) && props.node.listValue.length) {
+        return String(props.node.listValue[0]);
+    }
+
+    return null;
+});
+
 const allowedOperators = computed(() => {
     if (target.value === 'user' && selectedField.value?.operators?.length) {
-        return allOperators.filter((op) => selectedField.value.operators.includes(op.value));
+        return selectedField.value.operators
+            .map((value) => operatorByValue.get(value))
+            .filter(Boolean);
     }
     return allOperators;
 });
@@ -341,11 +422,78 @@ const clearValue = () => {
     delete props.node.listValue;
 };
 
-const syncOperator = () => {
-    if (!allowedOperators.value.some((op) => op.value === props.node.op)) {
-        props.node.op = allowedOperators.value[0]?.value || 'eq';
-    }
+const resetOperator = () => {
+    props.node.op = allowedOperators.value[0]?.value || 'eq';
 };
+
+const onGroupValueChange = (values) => {
+    clearValue();
+
+    const normalized = (Array.isArray(values) ? values : [])
+        .map((value) => String(value || '').trim())
+        .filter(Boolean);
+
+    if (normalized.length)
+        props.node.listValue = normalized;
+
+    emit('change');
+};
+
+const onGroupSingleChange = (value) => {
+    clearValue();
+
+    const normalized = String(value || '').trim();
+    if (normalized)
+        props.node.stringValue = normalized;
+
+    emit('change');
+};
+
+const hasStringValue = () => props.node.stringValue !== null
+    && props.node.stringValue !== undefined
+    && props.node.stringValue !== '';
+
+const hasListValue = () => Array.isArray(props.node.listValue) && props.node.listValue.length > 0;
+
+const normalizeGroupNode = () => {
+    if (!isGroupField.value) return;
+
+    if (isValueless.value) {
+        if (hasStringValue() || hasListValue()) {
+            clearValue();
+            emit('change');
+        }
+        return;
+    }
+
+    if (isListOperator.value) {
+        if (!hasStringValue()) return;
+
+        const values = groupValue.value;
+        clearValue();
+        if (values.length)
+            props.node.listValue = values;
+
+        emit('change');
+        return;
+    }
+
+    if (!hasListValue()) return;
+
+    const single = String(props.node.listValue[0] || '').trim();
+    clearValue();
+    if (single)
+        props.node.stringValue = single;
+
+    emit('change');
+};
+
+watch(isGroupField, (value) => {
+    if (!value) return;
+
+    normalizeGroupNode();
+    surveyGroups.load().catch(() => {});
+}, { immediate: true });
 
 const onGroupTypeChange = (value) => {
     props.node.type = value;
@@ -353,11 +501,14 @@ const onGroupTypeChange = (value) => {
 };
 
 const addField = () => {
+    const fieldCode = props.allowAnswer ? '' : (fieldRegistry.getCodes()[0] || '');
+    const field = props.allowAnswer ? null : fieldRegistry.getField(fieldCode);
+
     props.node.children.push({
         type: 'field',
         target: props.allowAnswer ? 'answer' : 'user',
-        field: props.allowAnswer ? '' : (fieldRegistry.getCodes()[0] || ''),
-        op: 'eq',
+        field: fieldCode,
+        op: defaultOperatorForField(field),
     });
     emit('change');
 };
@@ -390,14 +541,14 @@ const removeSelf = () => emit('remove');
 const onTargetChange = (value) => {
     props.node.target = value;
     props.node.field = value === 'user' ? (fieldRegistry.getCodes()[0] || '') : '';
-    syncOperator();
+    resetOperator();
     clearValue();
     emit('change');
 };
 
 const onFieldChange = (value) => {
     props.node.field = value;
-    syncOperator();
+    resetOperator();
     clearValue();
     emit('change');
 };
@@ -463,7 +614,7 @@ const onStringChange = (value) => {
 .condition-node {
     display: flex;
     flex-direction: column;
-    gap: 0.6rem;
+    gap: 0.65rem;
     padding: 0.75rem;
     border: 1px solid rgba(var(--p-blue-500-rgb), 0.14);
     border-radius: 14px;
@@ -506,20 +657,20 @@ const onStringChange = (value) => {
 .condition-field-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-    gap: 0.55rem;
+    gap: 0.75rem;
 }
 
 .condition-field,
 .condition-value {
     display: flex;
     flex-direction: column;
-    gap: 0.25rem;
+    gap: 0.5rem;
     min-width: 0;
 }
 
 .condition-field label,
 .condition-value label {
-    font-size: 0.74rem;
+    font-size: 0.8rem;
     color: var(--p-grey-1);
     font-weight: 600;
 }
