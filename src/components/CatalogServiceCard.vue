@@ -185,6 +185,7 @@ const cardStyle = computed(() => {
     .catalog-service-badge,
     .catalog-service-card-body small,
     .catalog-service-card-footer { display: none; }
+    .catalog-service-card--disabled .catalog-service-badge { display: inline-block; }
 
     .catalog-service-icon {
         width: 100%;

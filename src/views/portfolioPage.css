@@ -1,0 +1,308 @@
+.pf-page {
+    --pf-border: rgba(var(--p-blue-500-rgb), 0.14);
+    min-height: 100%;
+    padding: 10px;
+}
+
+.pf-shell {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    min-height: 100%;
+    padding: 1.25rem;
+    border-radius: 20px;
+    border: 1px solid var(--pf-border);
+    background:
+        radial-gradient(1000px 220px at 0% 0%, rgba(var(--p-blue-500-rgb), 0.08), transparent 60%),
+        linear-gradient(180deg, var(--p-bg-color-2) 0%, var(--p-bg-color-1) 100%);
+    box-shadow: 0 16px 36px rgba(15, 23, 42, 0.06);
+}
+
+.pf-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+}
+
+.pf-copy h2 {
+    margin: 0.75rem 0 0;
+}
+
+.pf-copy p {
+    margin: 0.65rem 0 0;
+    max-width: 70ch;
+    color: var(--p-text-muted-color, var(--p-grey-1));
+    line-height: 1.5;
+}
+
+.pf-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+
+.pf-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+    gap: 0.85rem;
+}
+
+.pf-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 1.05rem;
+    border: 1px solid var(--pf-border);
+    border-radius: 16px;
+    background: var(--p-bg-color-1);
+    color: var(--p-text-color);
+    text-align: left;
+    cursor: pointer;
+    transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.pf-card:hover,
+.pf-card:focus-visible {
+    transform: translateY(-3px);
+    border-color: color-mix(in srgb, var(--p-primary-color) 45%, transparent);
+    box-shadow: 0 14px 28px rgba(15, 23, 42, 0.1);
+    outline: none;
+}
+
+.pf-card:disabled {
+    cursor: default;
+    opacity: 0.85;
+}
+
+.pf-card:disabled:hover {
+    transform: none;
+    box-shadow: none;
+    border-color: var(--pf-border);
+}
+
+.pf-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+}
+
+.pf-card-subject {
+    color: var(--p-primary-color);
+    font-size: 0.78rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.pf-card-title {
+    font-size: 1.05rem;
+    font-weight: 750;
+    line-height: 1.3;
+}
+
+.pf-card-title--empty {
+    color: var(--p-text-muted-color, var(--p-grey-1));
+    font-weight: 600;
+}
+
+.pf-card-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem 0.9rem;
+    color: var(--p-text-muted-color, var(--p-grey-2));
+    font-size: 0.82rem;
+}
+
+.pf-card-meta span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.pf-card-meta i {
+    color: var(--p-primary-color);
+    font-size: 0.78rem;
+}
+
+.pf-card-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+    margin-top: auto;
+    color: var(--p-text-muted-color, var(--p-grey-1));
+    font-size: 0.8rem;
+}
+
+.pf-card-footer i {
+    color: var(--p-primary-color);
+}
+
+.pf-card-open {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    color: var(--p-primary-color);
+    font-weight: 700;
+}
+
+.pf-section {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+}
+
+.pf-section + .pf-section {
+    margin-top: 0.5rem;
+}
+
+.pf-section-head {
+    display: flex;
+    align-items: baseline;
+    gap: 0.6rem;
+    flex-wrap: wrap;
+}
+
+.pf-section-head h3 {
+    margin: 0;
+    font-size: 1.12rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+}
+
+.pf-section-head span {
+    color: var(--p-text-muted-color, var(--p-grey-2));
+    font-size: 0.82rem;
+}
+
+.pf-dialog-fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+    gap: 0.85rem;
+}
+
+.pf-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+}
+
+.pf-field > label {
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--p-text-muted-color, var(--p-grey-1));
+}
+
+.pf-tabs {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+
+.pf-tabs button {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 0.62rem 0.78rem;
+    border: 1px solid var(--p-grey-4);
+    border-radius: 0.75rem;
+    color: var(--p-text-color);
+    background: var(--p-bg-color-1);
+    cursor: pointer;
+    font-weight: 700;
+    white-space: nowrap;
+    transition: border-color 0.2s ease, background 0.2s ease, color 0.2s ease;
+}
+
+.pf-tabs button:hover,
+.pf-tabs button.active {
+    border-color: color-mix(in srgb, var(--p-primary-color) 55%, transparent);
+    color: var(--p-primary-color);
+    background: color-mix(in srgb, var(--p-primary-color) 13%, transparent);
+}
+
+.pf-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+    gap: 0.75rem;
+}
+
+.pf-list-item {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    padding: 0.95rem 1rem;
+    border: 1px solid var(--pf-border);
+    border-radius: 14px;
+    background: var(--p-bg-color-1);
+}
+
+.pf-list-item strong {
+    font-weight: 750;
+    line-height: 1.3;
+}
+
+.pf-list-item small {
+    color: var(--p-text-muted-color, var(--p-grey-2));
+    font-size: 0.8rem;
+}
+
+.pf-empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 200px;
+    text-align: center;
+    color: var(--p-text-muted-color, var(--p-grey-1));
+}
+
+.pf-empty-state i {
+    font-size: 2rem;
+    color: var(--p-grey-1);
+}
+
+.pf-empty-state h4,
+.pf-empty-state p {
+    margin: 0;
+}
+
+.pf-card--place {
+    cursor: default;
+}
+
+.pf-card--place:hover {
+    transform: none;
+    box-shadow: none;
+    border-color: var(--pf-border);
+}
+
+.pf-place-seats {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-weight: 700;
+    color: var(--p-primary-color);
+}
+
+.pf-place-seats--empty {
+    color: var(--p-red-500, #ef4444);
+}
+
+.w-100 {
+    width: 100%;
+}
+
+@media (max-width: 768px) {
+    .pf-shell {
+        padding: 1rem;
+    }
+
+    .pf-tabs button {
+        flex: 1 1 8rem;
+    }
+}

@@ -273,12 +273,12 @@
                         :suggestions="grantUserOptions"
                         optionLabel="fullName"
                         dropdown
-                        forceSelection
                         showClear
                         placeholder="Начните вводить ФИО"
                         :loading="grantUserLoading"
                         class="w-full"
                         @complete="searchGrantUsers"
+                        @item-select="onGrantUserSelect"
                         @clear="clearGrantUser"
                     />
                 </div>
@@ -313,7 +313,7 @@ import {
     evaluateAdminAudience,
     getAdminAllSurvey,
     getAdminSurvey,
-    getAdminUserOptions,
+    getUsersByPartOfName,
     grantAdminAccess,
     publishAdminAllSurvey,
     publishAdminSurvey,
@@ -801,20 +801,48 @@ const evaluateAudience = async () => {
 
 const searchGrantUsers = debounce(async (event) => {
     const search = String(event?.query || '').trim();
+    const selectedName = String(selectedGrantUser.value?.fullName || '').trim();
+
+    if (selectedGrantUser.value && search === selectedName) {
+        grantUserOptions.value = [selectedGrantUser.value];
+        return;
+    }
+
+    if (search.length < 3) {
+        grantUserOptions.value = [];
+        grantUserLoading.value = false;
+        return;
+    }
+
     grantUserLoading.value = true;
 
     try {
-        const response = await getAdminUserOptions({
-            search: search || undefined,
-            limit: 20,
-        });
-        grantUserOptions.value = Array.isArray(response.data) ? response.data : [];
+        const response = await getUsersByPartOfName(search, 1, 20);
+        const entities = Array.isArray(response.data?.entities) ? response.data.entities : [];
+        const options = entities.map((user) => ({
+            id: user.id,
+            fullName: [user.lastName, user.firstName, user.middleName]
+                .filter(Boolean)
+                .join(' '),
+        }));
+
+        if (selectedGrantUser.value
+            && !options.some((user) => user.id === selectedGrantUser.value.id)) {
+            options.push(selectedGrantUser.value);
+        }
+
+        grantUserOptions.value = options;
     } catch {
-        grantUserOptions.value = [];
+        grantUserOptions.value = selectedGrantUser.value ? [selectedGrantUser.value] : [];
     } finally {
         grantUserLoading.value = false;
     }
 }, 300);
+
+const onGrantUserSelect = (event) => {
+    selectedGrantUser.value = event.value;
+    grantUserOptions.value = [event.value];
+};
 
 const clearGrantUser = () => {
     selectedGrantUser.value = null;

@@ -371,6 +371,15 @@ const servicesCatalogItems = computed(() => {
     const items = serviceItems.value
         .filter((item) => !['schedule', 'faq', 'umu-sirius', 'project-office'].includes(item.id));
 
+    items.push({
+        id: 'events',
+        name: 'Мероприятия',
+        icon: 'pi pi-calendar-plus',
+        badge: 'Скоро',
+        disabled: true,
+        description: 'События, встречи и календарь мероприятий.',
+    });
+
     if (showTicketsMenu.value) {
         items.push({
             id: 'student-office',
@@ -396,7 +405,7 @@ const servicesCatalogItems = computed(() => {
         { id: 'electronic-record-book', name: 'Электронная зачётка', icon: 'pi pi-id-card', path: '/electronic-record-book', description: 'Успеваемость, оценки и академические результаты.' },
         { id: 'my-curriculum', name: 'Мой учебный план', icon: 'pi pi-list-check', path: '/my-curriculum', description: 'Дисциплины, модули и график обучения по программе.' },
         { id: 'portfolio-works', name: 'Учебные работы', icon: 'pi pi-folder-open', path: '/portfolio/works', description: 'Загрузка и хранение учебных работ по дисциплинам.' },
-        { id: 'my-statistic', name:'Статистика', icon: 'pi pi-chart-line', disabled: true, description: 'Статистика активности студента', badge:'Скоро'},
+        { id: 'my-statistic', name:'Статистика', icon: 'pi pi-chart-line', badge: 'Скоро', disabled: true, description: 'Счета и баланс баллов по направлениям.'},
     ].filter((child) => {
         if (child.id === 'electronic-record-book') return hasUmuAccount.value;
         if (child.id === 'portfolio-works') return hasPermission('Portfolio', 'Read');
@@ -422,15 +431,6 @@ const servicesCatalogItems = computed(() => {
     });
 
     items.push({
-        id: 'events',
-        name: 'Мероприятия',
-        icon: 'pi pi-calendar-plus',
-        badge: 'Скоро',
-        disabled: true,
-        description: 'События, встречи и календарь мероприятий.',
-    });
-
-    items.push({
         id: 'news',
         name: 'Новости',
         icon: 'pi pi-megaphone',
@@ -451,6 +451,24 @@ const platformsCatalogItems = computed(() => {
     if (showProjectOfficeMenu.value) {
         items.push({ id: 'project-office', name: 'Проектный офис', icon: 'pi pi-paperclip', children: visibleProjectOfficeMenuItems.value, badge: 'Скоро', disabled: true });
     }
+
+    items.push({ id: 'portal', name: 'Чат-бот MAX', badge: 'Платформа', icon: 'pi pi-globe', description: 'Доступ к сервисам ЛК в мессенджере MAX', path: 'https://max.ru/sibadilk_bot' });
+
+    const oficial_chanels = [
+        { id: 'max-oficial-chanel', name: 'Канал СибАДИ в MAX', badge: 'Платформа', icon: 'pi pi-globe', description: 'Официальный канал Федерального государственного бюджетного образовательного учреждения высшего образования «Сибирский государственный автомобильно-дорожный университет (СибАДИ)»', path: 'https://max.ru/id5502029210_biz' },
+        { id: 'telegram-oficial-chanel', name: 'Канал СибАДИ в Telegram', badge: 'Платформа', icon: 'pi pi-telegram', description: 'Официальный канал Федерального государственного бюджетного образовательного учреждения высшего образования «Сибирский государственный автомобильно-дорожный университет (СибАДИ)»', path: 'https://t.me/sibadilife' },
+        { id: 'vk-oficial-chanel', name: 'Сообщество СибАДИ в ВК', badge: 'Платформа', icon: 'pi pi-globe', description: 'Официальная страница Федерального государственного бюджетного образовательного учреждения высшего образования «Сибирский государственный автомобильно-дорожный университет (СибАДИ)»', path: 'https://vk.ru/sibadilife' },
+        { id: 'rutube-oficial-chanel', name: 'Канал на Рутуб', badge: 'Платформа', icon: 'pi pi-globe', description: 'Официальный канал Сибирского государственного автомобильно-дорожного университета (СибАДИ)', path: 'https://rutube.ru/channel/23787619/' },
+    ];
+
+    items.push({
+        id: 'chanels',
+        name: 'Официальные каналы СибАДИ',
+        badge: 'Платформа',
+        icon: 'pi pi-telegram',
+        description: 'Ссылки на официальные каналы СибАДИ',
+        children: oficial_chanels,
+    });
 
     const libraryItems = [
         { id: 'scientific-library-website', name: 'Сайт научной библиотеки', badge: 'Платформа', icon: 'pi pi-book', description: 'Услуги и ресурсы, новости, структура, наукометрия', path: 'https://lib.sibadi.org/' },

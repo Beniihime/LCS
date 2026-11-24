@@ -169,15 +169,9 @@
                     <Textarea v-model="createForm.description" rows="3" autoResize class="w-full" />
                 </div>
 
-                <div class="admin-form-grid">
-                    <div class="admin-field">
-                        <label>Статус</label>
-                        <Select v-model="createForm.status" :options="statusOptions" optionLabel="label" optionValue="value" class="w-full" />
-                    </div>
-                    <div class="admin-field">
-                        <label>Анонимность</label>
-                        <Select v-model="createForm.anonymousMode" :options="anonymousOptions" optionLabel="label" optionValue="value" class="w-full" />
-                    </div>
+                <div class="admin-field">
+                    <label>Анонимность</label>
+                    <Select v-model="createForm.anonymousMode" :options="anonymousOptions" optionLabel="label" optionValue="value" class="w-full" />
                 </div>
 
                 <div class="admin-form-grid">
@@ -196,6 +190,17 @@
                     <label for="survey-mandatory">Обязательный опрос</label>
                 </div>
 
+                <div v-if="createForm.isMandatory" class="admin-form-grid">
+                    <div class="admin-field">
+                        <label>Льготных дней</label>
+                        <InputNumber v-model="createForm.graceDays" :min="0" :useGrouping="false" class="w-full" />
+                    </div>
+                    <div class="admin-field">
+                        <label>Льготных входов</label>
+                        <InputNumber v-model="createForm.graceAuthCount" :min="0" :useGrouping="false" class="w-full" />
+                    </div>
+                </div>
+
                 <div class="admin-checkbox-row">
                     <Checkbox v-model="createForm.allowMultiple" binary inputId="survey-multiple" />
                     <label for="survey-multiple">Разрешить повторное прохождение</label>
@@ -211,7 +216,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue';
+import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { useToast } from 'primevue/usetoast';
 import { useConfirm } from 'primevue/useconfirm';
@@ -291,12 +296,20 @@ const anonymousSeverity = (mode) => (mode === 'open' || mode === 'semi' ? 'info'
 const createForm = reactive({
     title: '',
     description: '',
-    status: 'draft',
     anonymousMode: 'open',
     isMandatory: false,
+    graceDays: null,
+    graceAuthCount: null,
     allowMultiple: false,
     startsAt: null,
     endsAt: null,
+});
+
+watch(() => createForm.isMandatory, (isMandatory) => {
+    if (!isMandatory) {
+        createForm.graceDays = null;
+        createForm.graceAuthCount = null;
+    }
 });
 
 const canCreate = computed(() => permissionStore.hasPermission('SurveysAdmin', 'Create'));
@@ -374,9 +387,10 @@ const openCreate = () => {
     Object.assign(createForm, {
         title: '',
         description: '',
-        status: 'draft',
         anonymousMode: 'open',
         isMandatory: false,
+        graceDays: null,
+        graceAuthCount: null,
         allowMultiple: false,
         startsAt: null,
         endsAt: null,
@@ -389,9 +403,11 @@ const createSurvey = async () => {
     try {
         const payload = {
             title: createForm.title.trim(),
-            status: createForm.status,
+            status: 'draft',
             anonymousMode: createForm.anonymousMode,
             isMandatory: createForm.isMandatory,
+            graceDays: createForm.graceDays,
+            graceAuthCount: createForm.graceAuthCount,
             allowMultiple: createForm.allowMultiple,
         };
 

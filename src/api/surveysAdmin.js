@@ -86,8 +86,10 @@ export function getAdminGroups(params = {}) {
     return axiosInstance.get(`${base}/groups`, { params });
 }
 
-export function getAdminUserOptions(params = {}) {
-    return axiosInstance.get(`${base}/users`, { params });
+export function getUsersByPartOfName(partOfName, page = 1, pageSize = 20) {
+    return axiosInstance.get(
+        `/api/users/user/by-part-of-name/${encodeURIComponent(partOfName)}/${page}/${pageSize}`,
+    );
 }
 
 export function getAdminElectiveGroups(params = {}) {

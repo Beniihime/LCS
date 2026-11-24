@@ -5,6 +5,7 @@ import { ensureAuthSession, isSessionExpiredFlag, isLocalAuthBypassActive } from
 import { ENABLE_PROJECT_OFFICE } from '@/config/features.js';
 import { canAccessNewsManagement, hasNewsPermission } from '@/api/news.js';
 import { canManageSurveys } from '@/utils/surveyPermissions.js';
+import { canAccessBrs } from '@/utils/brsPermissions.js';
 
 const routes = [
     { 
@@ -112,6 +113,16 @@ const routes = [
                 }
             },
             {
+                path: "/brs/settings",
+                component: () => import('@/views/BrsSettingsPage.vue'),
+                name: 'BrsSettings',
+                meta: {
+                    requiresAuth: true,
+                    requiresBrsAccess: true,
+                    title: 'Настройки БРС'
+                }
+            },
+            {
                 path: "/me-permissions",
                 component: () => import('@/views/MePermissionsPage.vue'),
                 name: 'MePermissions',
@@ -196,6 +207,41 @@ const routes = [
                         action: 'Read'
                     },
                     title: 'ML Analytics'
+                }
+            },
+            {
+                path: "/services/events",
+                component: () => import('@/views/EventsPage.vue'),
+                name: 'Events',
+                meta: {
+                    requiresAuth: true,
+                    title: 'Мероприятия'
+                }
+            },
+            {
+                path: "/services/events/create",
+                component: () => import('@/views/events/EventEditorPage.vue'),
+                name: 'EventCreate',
+                meta: {
+                    requiresAuth: true,
+                    permission: {
+                        type: 'Events_Event_Manage',
+                        action: 'Create'
+                    },
+                    title: 'Новое мероприятие'
+                }
+            },
+            {
+                path: "/services/events/:eventId/edit",
+                component: () => import('@/views/events/EventEditorPage.vue'),
+                name: 'EventEdit',
+                meta: {
+                    requiresAuth: true,
+                    permission: {
+                        type: 'Events_Event_Manage',
+                        action: 'Update'
+                    },
+                    title: 'Редактирование мероприятия'
                 }
             },
             {
@@ -306,6 +352,15 @@ const routes = [
                     },
                     requiresAuth: true,
                     title: 'Учебные работы'
+                }
+            },
+            {
+                path: "/portfolio/statistics",
+                component: () => import('@/views/PortfolioStatisticsPage.vue'),
+                name: 'PortfolioStatistics',
+                meta: {
+                    requiresAuth: true,
+                    title: 'Статистика'
                 }
             },
             {
@@ -591,6 +646,10 @@ router.beforeEach(async (to, from) => {
     }
 
     if (to.meta.requiresSurveysManagement && !canManageSurveys(permissionStore)) {
+        return { path: '/noAccess' };
+    }
+
+    if (to.meta.requiresBrsAccess && !canAccessBrs(permissionStore)) {
         return { path: '/noAccess' };
     }
 

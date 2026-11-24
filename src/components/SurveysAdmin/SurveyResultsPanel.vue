@@ -7,7 +7,6 @@
             </div>
             <div class="results-actions">
                 <Button label="Обновить" icon="pi pi-refresh" outlined severity="secondary" :loading="loading" @click="loadAll" />
-                <Button label="Экспорт" icon="pi pi-download" outlined @click="exportResults" />
             </div>
         </div>
 
@@ -15,10 +14,33 @@
             <InputText v-model="filters.group" placeholder="Группа" />
             <InputText v-model="filters.userSearch" placeholder="Поиск пользователя" />
             <Select v-model="filters.status" :options="responseStatusOptions" optionLabel="label" optionValue="value" placeholder="Статус" showClear />
-            <Select v-model="filters.format" :options="formatOptions" optionLabel="label" optionValue="value" />
             <Button label="Применить" icon="pi pi-filter" @click="applyFilters" />
             <Button label="Сбросить" icon="pi pi-filter-slash" text severity="secondary" @click="resetFilters" />
         </div>
+
+        <section class="results-export">
+            <div class="results-export-copy">
+                <h4>Экспорт результатов</h4>
+                <p>Выберите формат файла.</p>
+            </div>
+
+            <div class="results-export-actions">
+                <Select
+                    v-model="exportFormat"
+                    :options="formatOptions"
+                    optionLabel="label"
+                    optionValue="value"
+                    aria-label="Формат экспорта"
+                />
+                <Button
+                    label="Экспортировать"
+                    icon="pi pi-download"
+                    :loading="exporting"
+                    :disabled="!surveyId && !seriesId"
+                    @click="exportResults"
+                />
+            </div>
+        </section>
 
         <div v-if="progress" class="results-progress">
             <article><small>Всего</small><strong>{{ progress.totalAudience }}</strong></article>
@@ -110,6 +132,8 @@ const toast = useToast();
 const permissionStore = usePermissionStore();
 const canManageAll = computed(() => permissionStore.hasPermission('SurveysAdmin', 'ManageAll'));
 const loading = ref(false);
+const exporting = ref(false);
+const exportFormat = ref('xlsx');
 const progress = ref(null);
 const responses = ref([]);
 const responsesTotal = ref(0);
@@ -122,7 +146,6 @@ const filters = ref({
     status: '',
     page: 1,
     pageSize: 20,
-    format: 'csv',
 });
 
 const responseStatusOptions = [
@@ -146,8 +169,8 @@ const responseStatusSeverities = {
 };
 
 const formatOptions = [
-    { label: 'CSV', value: 'csv' },
     { label: 'XLSX', value: 'xlsx' },
+    { label: 'CSV', value: 'csv' },
 ];
 
 const statusLabel = (status) => responseStatusLabels[status] || status || '—';
@@ -346,23 +369,24 @@ const resetFilters = () => {
         status: '',
         page: 1,
         pageSize: 20,
-        format: 'csv',
     };
     loadAll();
 };
 
 const exportResults = async () => {
-    if (!props.surveyId && !props.seriesId) return;
+    if ((!props.surveyId && !props.seriesId) || exporting.value) return;
+
+    exporting.value = true;
 
     try {
         const response = await exportAdminResults({
             ...buildResponseParams(),
-            format: filters.value.format,
+            format: exportFormat.value,
         });
         const url = window.URL.createObjectURL(new Blob([response.data]));
         const link = document.createElement('a');
         link.href = url;
-        link.download = `survey-results-${props.surveyId || props.seriesId}.${filters.value.format}`;
+        link.download = `survey-results-${props.surveyId || props.seriesId}.${exportFormat.value}`;
         document.body.appendChild(link);
         link.click();
         link.remove();
@@ -374,6 +398,8 @@ const exportResults = async () => {
             detail: getApiErrorMessage(error),
             life: 4000,
         });
+    } finally {
+        exporting.value = false;
     }
 };
 
@@ -396,6 +422,21 @@ onMounted(loadAll);
 .results-filters { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; padding: 0.65rem; border: 1px dashed rgba(var(--p-blue-500-rgb), 0.16); border-radius: 12px; background: rgba(var(--p-blue-500-rgb), 0.03); }
 .results-filters .p-inputtext,
 .results-filters .p-select { min-width: 9rem; }
+.results-export {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+    padding: 0.85rem;
+    border: 1px solid rgba(var(--p-blue-500-rgb), 0.18);
+    border-radius: 14px;
+    background: rgba(var(--p-blue-500-rgb), 0.05);
+}
+.results-export-copy h4 { margin: 0; }
+.results-export-copy p { margin: 0.25rem 0 0; color: var(--p-grey-1); font-size: 0.82rem; }
+.results-export-actions { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+.results-export-actions .p-select { min-width: 8rem; }
 .results-progress { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.6rem; }
 .results-progress article { display: flex; flex-direction: column; gap: 0.25rem; padding: 0.75rem; border-radius: 12px; background: rgba(var(--p-blue-500-rgb), 0.06); }
 .results-progress small { color: var(--p-grey-1); font-size: 0.72rem; }
@@ -404,5 +445,10 @@ onMounted(loadAll);
 .results-question-header { min-width: 180px; max-width: 260px; white-space: normal; line-height: 1.3; font-weight: 650; }
 .results-answer { display: block; min-width: 180px; max-width: 360px; white-space: pre-wrap; word-break: break-word; line-height: 1.4; }
 .results-table :deep(.p-datatable-tbody > tr > td) { vertical-align: top; }
-@media (max-width: 900px) { .results-progress { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 900px) {
+    .results-progress { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .results-export { align-items: stretch; flex-direction: column; }
+    .results-export-actions .p-select,
+    .results-export-actions .p-button { width: 100%; }
+}
 </style>

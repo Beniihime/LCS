@@ -102,6 +102,16 @@
                     <Checkbox v-model="createForm.isMandatory" binary inputId="series-mandatory" />
                     <label for="series-mandatory">Опросы обязательные</label>
                 </div>
+                <div v-if="createForm.isMandatory" class="admin-form-grid">
+                    <div class="admin-field">
+                        <label>Льготных дней</label>
+                        <InputNumber v-model="createForm.graceDays" :min="0" :useGrouping="false" class="w-full" />
+                    </div>
+                    <div class="admin-field">
+                        <label>Льготных входов</label>
+                        <InputNumber v-model="createForm.graceAuthCount" :min="0" :useGrouping="false" class="w-full" />
+                    </div>
+                </div>
                 <div class="admin-field">
                     <label>Сегменты</label>
                     <SurveySegmentsEditor v-model="createForm.segments" />
@@ -142,7 +152,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue';
+import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { useToast } from 'primevue/usetoast';
 import { usePermissionStore } from '@/stores/permissions.js';
 import { getApiErrorMessage } from '@/utils/apiErrors.js';
@@ -169,8 +179,23 @@ const createVisible = ref(false);
 const editVisible = ref(false);
 const detailsVisible = ref(false);
 const details = ref(null);
-const createForm = reactive({ title: '', templateId: '', status: 'draft', isMandatory: false, segments: [] });
+const createForm = reactive({
+    title: '',
+    templateId: '',
+    status: 'draft',
+    isMandatory: false,
+    graceDays: null,
+    graceAuthCount: null,
+    segments: [],
+});
 const editForm = reactive({ id: '', title: '', templateId: '', status: 'draft', surveys: [] });
+
+watch(() => createForm.isMandatory, (isMandatory) => {
+    if (!isMandatory) {
+        createForm.graceDays = null;
+        createForm.graceAuthCount = null;
+    }
+});
 
 const statusLabels = {
     draft: 'Черновик',
@@ -232,6 +257,8 @@ const openCreate = () => {
     createForm.templateId = '';
     createForm.status = 'draft';
     createForm.isMandatory = false;
+    createForm.graceDays = null;
+    createForm.graceAuthCount = null;
     createForm.segments = [];
     createVisible.value = true;
 };
@@ -253,6 +280,8 @@ const createSeries = async () => {
                 surveys: [],
             },
             isMandatory: createForm.isMandatory,
+            graceDays: createForm.graceDays,
+            graceAuthCount: createForm.graceAuthCount,
             segments: JSON.parse(JSON.stringify(createForm.segments)),
         });
         toast.add({ severity: 'success', summary: 'Серия создана', life: 3000 });
