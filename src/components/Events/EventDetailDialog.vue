@@ -26,15 +26,16 @@
                     </div>
                     <h2>{{ event.title }}</h2>
                 </div>
-                <button
-                    type="button"
-                    class="event-detail-close"
-                    aria-label="Закрыть"
-                    @click="emit('update:visible', false)"
-                >
-                    <i class="pi pi-times" aria-hidden="true"></i>
-                </button>
             </div>
+
+            <button
+                type="button"
+                class="event-detail-close"
+                aria-label="Закрыть"
+                @click="emit('update:visible', false)"
+            >
+                <i class="pi pi-times" aria-hidden="true"></i>
+            </button>
 
             <div ref="bodyRef" class="event-detail-body">
                 <section class="event-detail-section">
@@ -42,6 +43,13 @@
 
                     <div class="event-detail-meta">
                         <span><i class="pi pi-calendar" aria-hidden="true"></i>{{ dateLabel }}</span>
+                        <EventStatusBadge v-if="showStatus" :statement="event.statement" />
+                        <Tag
+                            v-if="participationInfo"
+                            :value="participationInfo.label"
+                            :severity="participationInfo.severity"
+                            class="event-detail-participation"
+                        />
                         <div v-if="visibleLocations.length" class="event-detail-meta-locations">
                             <span
                                 v-for="location in visibleLocations"
@@ -97,6 +105,24 @@
                                 {{ category.title }}
                             </span>
                         </div>
+
+                        <Button
+                            v-if="canRegister"
+                            class="event-detail-register"
+                            label="Зарегистрироваться"
+                            icon="pi pi-user-plus"
+                            @click="openRegistration"
+                        />
+                        <Button
+                            v-else-if="canUnregister"
+                            class="event-detail-register"
+                            label="Отменить регистрацию"
+                            icon="pi pi-times-circle"
+                            severity="danger"
+                            outlined
+                            :loading="unregistering"
+                            @click="confirmUnregister"
+                        />
                     </div>
 
                     <div v-if="event.links?.length" class="event-detail-subsection">
@@ -112,6 +138,27 @@
                                 <i class="pi pi-link" aria-hidden="true"></i>
                                 <span class="event-detail-link-label">{{ link.title || link.address }}</span>
                             </a>
+                        </div>
+                    </div>
+
+                    <div v-if="documentMetas.length" class="event-detail-subsection">
+                        <h4>Документы</h4>
+                        <div class="event-detail-documents">
+                            <button
+                                v-for="meta in documentMetas"
+                                :key="meta.id"
+                                type="button"
+                                class="event-detail-document"
+                                :disabled="downloadingDocumentId === meta.id"
+                                @click="downloadDocument(meta)"
+                            >
+                                <i
+                                    class="pi"
+                                    :class="downloadingDocumentId === meta.id ? 'pi-spin pi-spinner' : 'pi-paperclip'"
+                                    aria-hidden="true"
+                                ></i>
+                                <span class="event-detail-document-label">{{ meta.title || 'Документ' }}</span>
+                            </button>
                         </div>
                     </div>
                 </section>
@@ -174,6 +221,7 @@
                             v-for="similar in visibleSimilarEvents"
                             :key="similar.key"
                             :event="similar"
+                            :show-location="false"
                             @open="emit('open-similar', $event)"
                         />
                     </div>
@@ -181,15 +229,33 @@
             </div>
         </div>
     </Dialog>
+
+    <EventRegistrationDialog
+        v-model:visible="isRegistrationVisible"
+        :event="event"
+        @registered="onRegistered"
+    />
 </template>
 
 <script setup>
 import { computed, nextTick, ref, watch } from 'vue';
 import Dialog from 'primevue/dialog';
+import Tag from 'primevue/tag';
+import { useConfirm } from 'primevue/useconfirm';
+import { useToast } from 'primevue/usetoast';
 
+import { getEventMetaFile, unregisterFromEvent } from '@/api/events.js';
 import EventCard from '@/components/Events/EventCard.vue';
+import EventRegistrationDialog from '@/components/Events/EventRegistrationDialog.vue';
+import EventStatusBadge from '@/components/Events/EventStatusBadge.vue';
 import NewsMarkdownRenderer from '@/components/News/NewsMarkdownRenderer.vue';
-import { normalizeEvent } from '@/utils/eventModel.js';
+import {
+    getParticipationInfo,
+    isDocumentMeta,
+    normalizeEvent,
+    normalizeParticipationState,
+} from '@/utils/eventModel.js';
+import { getEventStatusMeta } from '@/utils/eventStatus.js';
 import {
     countLabel,
     formatEventDateFull,
@@ -208,11 +274,17 @@ const props = defineProps({
     },
 });
 
-const emit = defineEmits(['update:visible', 'open-similar']);
+const emit = defineEmits(['update:visible', 'open-similar', 'registered', 'unregistered']);
 const bodyRef = ref(null);
 const coverFailed = ref(false);
 const expandedPriceCategoryKeys = ref([]);
 const hasCover = computed(() => Boolean(props.event?.cover) && !coverFailed.value);
+
+const showStatus = computed(() => {
+    if (!getEventStatusMeta(props.event?.statement)) return false;
+
+    return props.event.statement !== 'Open';
+});
 
 watch(
     () => [props.event?.id, props.event?.cover],
@@ -266,12 +338,167 @@ const visibleParticipantCategories = computed(() => (
     })
 ));
 
+const confirm = useConfirm();
+const toast = useToast();
+
+const registrationState = ref(null);
+const isRegistrationVisible = ref(false);
+const unregistering = ref(false);
+
+const participationState = computed(() => {
+    if (registrationState.value === true) return 'Registered';
+    if (registrationState.value === false) return 'NotParticipating';
+
+    return normalizeParticipationState(props.event?.participationState);
+});
+const participationInfo = computed(() => getParticipationInfo(participationState.value));
+const isRegistered = computed(() => participationState.value === 'Registered');
+
+const hasCategories = computed(() => visibleParticipantCategories.value.length > 0);
+const hasOpenRegistrationCategory = computed(() => {
+    const categories = (props.event?.participantCategories ?? []).filter(Boolean);
+    if (!categories.length) return false;
+
+    const now = Date.now();
+
+    return categories.some((category) => {
+        const start = category.startRegistrationTime
+            ? new Date(category.startRegistrationTime).getTime()
+            : null;
+        const end = category.endRegistrationTime
+            ? new Date(category.endRegistrationTime).getTime()
+            : null;
+
+        if (start !== null && !Number.isNaN(start) && now < start) return false;
+        if (end !== null && !Number.isNaN(end) && now > end) return false;
+
+        return true;
+    });
+});
+const canRegister = computed(() => (
+    props.event?.statement === 'Open'
+    && hasOpenRegistrationCategory.value
+    && ['NotParticipating', 'Unspecified', 'Canceled'].includes(participationState.value)
+));
+const canUnregister = computed(() => hasCategories.value && isRegistered.value);
+
+watch(
+    () => props.event?.id,
+    () => {
+        registrationState.value = null;
+    },
+);
+
+watch(
+    () => props.event?.participationState,
+    () => {
+        registrationState.value = null;
+    },
+);
+
+const openRegistration = () => {
+    if (isRegistered.value) return;
+    isRegistrationVisible.value = true;
+};
+
+const onRegistered = (eventId) => {
+    registrationState.value = true;
+    emit('registered', eventId);
+};
+
+const getErrorMessage = (error) => (
+    error?.response?.data?.detail
+    || error?.response?.data?.title
+    || error?.message
+    || 'Не удалось отменить регистрацию'
+);
+
+const unregister = async () => {
+    if (!props.event?.id || unregistering.value) return;
+
+    unregistering.value = true;
+    try {
+        await unregisterFromEvent(props.event.id);
+        toast.add({
+            severity: 'success',
+            summary: 'Готово',
+            detail: 'Регистрация отменена',
+            life: 2500,
+        });
+        registrationState.value = false;
+        emit('unregistered', props.event.id);
+    } catch (error) {
+        toast.add({
+            severity: 'error',
+            summary: 'Ошибка',
+            detail: getErrorMessage(error),
+            life: 4000,
+        });
+    } finally {
+        unregistering.value = false;
+    }
+};
+
+const confirmUnregister = () => {
+    if (unregistering.value) return;
+
+    confirm.require({
+        header: 'Отмена регистрации',
+        message: 'Вы уверены, что хотите отменить регистрацию на мероприятие?',
+        icon: 'pi pi-exclamation-triangle',
+        acceptLabel: 'Отменить регистрацию',
+        rejectLabel: 'Назад',
+        acceptProps: { severity: 'danger' },
+        rejectProps: { severity: 'secondary', outlined: true },
+        accept: () => {
+            unregister();
+        },
+    });
+};
+
 const visibleSimilarEvents = computed(() => (
     (props.event?.similarEvents ?? []).filter(Boolean).map((item, index) => {
         const event = normalizeEvent(item);
         return { ...event, key: event.id ?? `similar-${index}` };
     })
 ));
+
+const documentMetas = computed(() => (
+    (props.event?.metas ?? []).filter(isDocumentMeta)
+));
+
+const downloadingDocumentId = ref(null);
+
+const downloadDocument = async (meta) => {
+    if (!meta?.id || downloadingDocumentId.value) return;
+
+    downloadingDocumentId.value = meta.id;
+
+    try {
+        const response = await getEventMetaFile(meta.id);
+        const blob = response.data instanceof Blob
+            ? response.data
+            : new Blob([response.data], { type: 'application/octet-stream' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+
+        link.href = url;
+        link.download = meta.title || 'document';
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 0);
+    } catch {
+        toast.add({
+            severity: 'error',
+            summary: 'Ошибка',
+            detail: 'Не удалось скачать документ',
+            life: 3000,
+        });
+    } finally {
+        downloadingDocumentId.value = null;
+    }
+};
 
 const pickFirst = (source, keys) => {
     if (!source || typeof source !== 'object') return '';
@@ -431,10 +658,15 @@ const registrationLabel = computed(() => (
     padding: 0;
 }
 
+.event-detail {
+    position: relative;
+}
+
 .event-detail-media {
     position: relative;
+    width: 100%;
+    max-width: 100%;
     aspect-ratio: 16 / 9;
-    min-height: 220px;
     margin-top: 0.75rem;
     overflow: hidden;
     border-radius: 16px;
@@ -485,9 +717,9 @@ const registrationLabel = computed(() => (
 
 .event-detail-close {
     position: absolute;
-    z-index: 2;
-    top: 0.9rem;
-    right: 0.9rem;
+    z-index: 3;
+    top: 0.75rem;
+    right: 1rem;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -627,6 +859,11 @@ const registrationLabel = computed(() => (
     gap: 0.4rem;
 }
 
+.event-detail-register {
+    align-self: flex-start;
+    margin-top: 0.85rem;
+}
+
 .event-detail-links {
     display: flex;
     flex-wrap: wrap;
@@ -656,6 +893,19 @@ const registrationLabel = computed(() => (
 @media (max-width: 560px) {
     .event-detail-similar-grid {
         grid-template-columns: minmax(0, 1fr);
+    }
+
+    .event-detail-close {
+        top: 0.75rem;
+        right: 1.5rem;
+        width: 2.2rem;
+        height: 2.2rem;
+    }
+}
+
+@media (max-width: 380px) {
+    .event-detail-close {
+        right: 1.75rem;
     }
 }
 
@@ -800,6 +1050,55 @@ const registrationLabel = computed(() => (
 }
 
 .event-detail-links a:focus-visible {
+    outline: 2px solid var(--p-primary-color);
+    outline-offset: 2px;
+}
+
+.event-detail-documents {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.event-detail-document {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    max-width: 100%;
+    min-width: 0;
+    padding: 0.5rem 0.85rem;
+    border: 1px solid color-mix(in srgb, var(--p-primary-color) 28%, var(--p-grey-4));
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--p-primary-color) 10%, var(--p-bg-color-1));
+    color: var(--p-primary-color);
+    font: inherit;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
+}
+
+.event-detail-document .pi {
+    flex-shrink: 0;
+}
+
+.event-detail-document-label {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.event-detail-document:hover:not(:disabled) {
+    border-color: var(--p-primary-color);
+    background: color-mix(in srgb, var(--p-primary-color) 18%, var(--p-bg-color-1));
+    transform: translateY(-1px);
+}
+
+.event-detail-document:disabled {
+    cursor: default;
+    opacity: 0.7;
+}
+
+.event-detail-document:focus-visible {
     outline: 2px solid var(--p-primary-color);
     outline-offset: 2px;
 }

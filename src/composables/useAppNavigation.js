@@ -60,6 +60,9 @@ export const useAppNavigation = () => {
     const permissionStore = usePermissionStore();
     const showRequests = ref(false);
     const hasUmuAccount = ref(false);
+    const hasLibraryAccount = ref(false);
+    const libraryBarcode = ref('');
+    const userLastName = ref('');
 
     const hasPermission = (type, action) => permissionStore.hasPermission(type, action);
     const canAccessStudentTickets = () => (
@@ -150,6 +153,9 @@ export const useAppNavigation = () => {
             const requestAccess = await getRequestAccess();
             showRequests.value = requestAccess.showRequests;
             hasUmuAccount.value = Boolean(requestAccess.hasUmuAccount);
+            hasLibraryAccount.value = Boolean(requestAccess.hasLibraryAccount);
+            libraryBarcode.value = requestAccess.libraryBarcode || '';
+            userLastName.value = requestAccess.userLastName || '';
         } catch (error) {
             console.debug('Не удалось определить доступность раздела заявок:', error);
         }
@@ -167,6 +173,9 @@ export const useAppNavigation = () => {
         projectOfficeItems,
         quickActions,
         hasUmuAccount,
+        hasLibraryAccount,
+        libraryBarcode,
+        userLastName,
         showTicketsMenu: computed(() => ticketsItems.value.length > 0),
         showIdoMenu: computed(() => true),
         showUmuSiriusMenu: computed(() => umuSiriusItems.value.length > 0),

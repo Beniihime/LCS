@@ -183,7 +183,7 @@
                     <i class="pi pi-info-circle"></i>
                     <span>
                         Ответственные назначаются отдельно для каждой категории и подкатегории.
-                        Добавление и изменение ответственных временно недоступны.
+                        Введите минимум 3 символа — подгружаем по 10 пользователей.
                     </span>
                 </div>
 
@@ -227,11 +227,41 @@
                                 optionLabel="fullName"
                                 optionValue="id"
                                 filter
+                                reset-filter-on-hide
                                 display="chip"
                                 placeholder="Ответственные не назначены"
-                                class="w-100"
-                                disabled
-                            />
+                                class="w-100 brs-responsibles-select"
+                                :disabled="!canUpdateCategory"
+                                @filter="onResponsibleFilter"
+                                @change="onResponsibleChange(node)"
+                                @hide="onResponsibleHide"
+                            >
+                                <template #footer>
+                                    <div class="brs-responsibles-footer">
+                                        <span
+                                            v-if="responsibleQuery.length < RESPONSIBLE_MIN_QUERY"
+                                            class="brs-responsibles-footer-hint"
+                                        >
+                                            Введите минимум 3 символа
+                                        </span>
+                                        <template v-else>
+                                            <span class="brs-responsibles-footer-count">
+                                                Найдено: {{ responsibleCount }} · загружено: {{ responsibleOptions.length }}
+                                            </span>
+                                            <Button
+                                                v-if="responsiblePage < responsibleTotalPages"
+                                                label="Загрузить ещё"
+                                                icon="pi pi-angle-down"
+                                                severity="secondary"
+                                                text
+                                                size="small"
+                                                :loading="responsibleLoading"
+                                                @click.stop="loadMoreResponsibles"
+                                            />
+                                        </template>
+                                    </div>
+                                </template>
+                            </MultiSelect>
                         </template>
                     </Column>
                 </TreeTable>
@@ -501,6 +531,7 @@
 
 <script setup>
 import { computed, onMounted, reactive, ref, watch } from 'vue';
+import { debounce } from 'lodash';
 import { useToast } from 'primevue/usetoast';
 import { usePermissionStore } from '@/stores/permissions.js';
 import { formatDateRuShort } from '@/utils/date.js';
@@ -509,10 +540,12 @@ import {
     getBrsCategories,
     createBrsCategory,
     updateBrsCategory,
+    updateBrsCategoryManagers,
     getBrsClients,
     createBrsClient,
     updateBrsClient,
     deleteBrsClient,
+    searchBrsUsers,
 } from '@/api/brs.js';
 import {
     createCategoryNode,
@@ -563,7 +596,14 @@ const clients = ref([]);
 const clientsLoading = ref(false);
 const savingClient = ref(false);
 const deletingClient = ref(false);
-const managerOptions = ref([]);
+const RESPONSIBLE_PAGE_SIZE = 10;
+const RESPONSIBLE_MIN_QUERY = 3;
+const responsibleOptions = ref([]);
+const responsibleLoading = ref(false);
+const responsiblePage = ref(0);
+const responsibleTotalPages = ref(0);
+const responsibleCount = ref(0);
+const responsibleQuery = ref('');
 const categorySnapshots = new Map();
 const clientSnapshots = new Map();
 
@@ -574,7 +614,7 @@ const responsibleAssignmentsCount = computed(() => (
 ));
 const activeClientsCount = computed(() => clients.value.filter((client) => client.isActive).length);
 
-const rebuildManagerOptions = () => {
+const managerOptions = computed(() => {
     const map = new Map();
 
     loadedNodes.value.forEach((node) => {
@@ -585,8 +625,102 @@ const rebuildManagerOptions = () => {
         });
     });
 
-    managerOptions.value = [...map.values()]
+    responsibleOptions.value.forEach((option) => {
+        if (option?.id) map.set(option.id, option);
+    });
+
+    return [...map.values()]
         .sort((left, right) => left.fullName.localeCompare(right.fullName, 'ru-RU'));
+});
+
+const fetchResponsibles = async ({ append = false } = {}) => {
+    const query = responsibleQuery.value.trim();
+
+    if (query.length < RESPONSIBLE_MIN_QUERY) {
+        responsibleOptions.value = [];
+        responsiblePage.value = 0;
+        responsibleTotalPages.value = 0;
+        responsibleCount.value = 0;
+        responsibleLoading.value = false;
+        return;
+    }
+
+    const nextPage = append ? responsiblePage.value + 1 : 1;
+    responsibleLoading.value = true;
+
+    try {
+        const response = await searchBrsUsers(query, nextPage, RESPONSIBLE_PAGE_SIZE);
+        const entities = Array.isArray(response.data?.entities) ? response.data.entities : [];
+        const options = entities.map(managerOptionFromUser);
+
+        responsibleOptions.value = append
+            ? [...responsibleOptions.value, ...options]
+            : options;
+        responsiblePage.value = Number(response.data?.page) || nextPage;
+        responsibleTotalPages.value = Number(response.data?.countPages) || 0;
+        responsibleCount.value = Number(response.data?.countEntities) || 0;
+    } catch (requestError) {
+        if (!append) {
+            responsibleOptions.value = [];
+            responsibleTotalPages.value = 0;
+            responsibleCount.value = 0;
+        }
+
+        toast.add({
+            severity: 'error',
+            summary: 'Не удалось найти пользователей',
+            detail: getApiErrorMessage(requestError),
+            life: 4000,
+        });
+    } finally {
+        responsibleLoading.value = false;
+    }
+};
+
+const debouncedResponsibleSearch = debounce(() => fetchResponsibles({ append: false }), 300);
+
+const onResponsibleFilter = (event) => {
+    responsibleQuery.value = String(event?.value ?? '').trim();
+    responsiblePage.value = 0;
+    responsibleTotalPages.value = 0;
+
+    if (responsibleQuery.value.length < RESPONSIBLE_MIN_QUERY) {
+        debouncedResponsibleSearch.cancel();
+        responsibleOptions.value = [];
+        responsibleCount.value = 0;
+        responsibleLoading.value = false;
+        return;
+    }
+
+    debouncedResponsibleSearch();
+};
+
+const loadMoreResponsibles = () => {
+    if (responsibleLoading.value) return;
+    if (responsibleQuery.value.length < RESPONSIBLE_MIN_QUERY) return;
+    if (responsiblePage.value >= responsibleTotalPages.value) return;
+
+    fetchResponsibles({ append: true });
+};
+
+const onResponsibleChange = (node) => {
+    if (!node?.data) return;
+
+    const byId = new Map(managerOptions.value.map((option) => [option.id, option]));
+
+    node.data.managers = (node.data.responsibleIds || [])
+        .map((id) => byId.get(id))
+        .filter(Boolean);
+};
+
+const onResponsibleHide = () => {
+    debouncedResponsibleSearch.cancel();
+    responsibleQuery.value = '';
+    responsibleOptions.value = [];
+    responsiblePage.value = 0;
+    responsibleTotalPages.value = 0;
+    responsibleCount.value = 0;
+    responsibleLoading.value = false;
 };
 
 const loadRoots = async () => {
@@ -600,7 +734,6 @@ const loadRoots = async () => {
         categorySnapshots.clear();
         rootNodes.value.forEach((node) => categorySnapshots.set(node.data.id, snapshotCategory(node.data)));
         expandedKeys.value = {};
-        rebuildManagerOptions();
     } catch (requestError) {
         error.value = true;
         errorDetail.value = getApiErrorMessage(requestError);
@@ -656,7 +789,6 @@ const onNodeExpand = async (node) => {
         node.leaf = false;
         rootNodes.value = [...rootNodes.value];
         children.forEach((child) => categorySnapshots.set(child.data.id, snapshotCategory(child.data)));
-        rebuildManagerOptions();
     } catch (requestError) {
         node.loaded = false;
         node.leaf = false;
@@ -825,7 +957,6 @@ const submitCategoryDialog = async () => {
         } else {
             rootNodes.value.push(node);
             categorySnapshots.set(node.data.id, snapshotCategory(node.data));
-            rebuildManagerOptions();
         }
 
         categoryDialog.visible = false;
@@ -882,6 +1013,19 @@ const validateCategories = () => {
     return null;
 };
 
+const isSameIdSet = (left = [], right = []) => {
+    const leftSet = new Set(left);
+    const rightSet = new Set(right);
+
+    if (leftSet.size !== rightSet.size) return false;
+
+    for (const id of leftSet) {
+        if (!rightSet.has(id)) return false;
+    }
+
+    return true;
+};
+
 const saveSettings = async () => {
     if (!canUpdateCategory.value) return;
 
@@ -919,6 +1063,10 @@ const saveSettings = async () => {
 
             if (Object.keys(payload).length) {
                 requests.push(updateBrsCategory(data.id, payload));
+            }
+
+            if (!isSameIdSet(data.responsibleIds, snapshot.responsibleIds)) {
+                requests.push(updateBrsCategoryManagers(data.id, data.responsibleIds || []));
             }
         }
 
@@ -1345,6 +1493,24 @@ const confirmDeleteClient = async () => {
     font-weight: 750;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+.brs-responsibles-footer {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    padding: 0.5rem 0.75rem;
+}
+
+.brs-responsibles-footer-hint,
+.brs-responsibles-footer-count {
+    color: var(--p-text-muted-color, var(--p-grey-1));
+    font-size: 0.78rem;
+}
+
+.brs-responsibles-footer :deep(.p-button) {
+    width: 100%;
+    justify-content: center;
 }
 
 .brs-client-key {

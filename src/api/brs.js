@@ -85,6 +85,10 @@ export async function getBrsCheckTransactions(checkId, { page = 1, pageSize = 10
     }
 }
 
+export function getBrsCategory(id) {
+    return axiosInstance.get(`${base}/categories/${encodeURIComponent(id)}`);
+}
+
 export function createBrsCategory(payload) {
     return axiosInstance.post(`${base}/categories`, payload);
 }
@@ -95,6 +99,12 @@ export function updateBrsCategory(id, payload) {
 
 export function updateBrsCategoryManagers(id, managers) {
     return axiosInstance.put(`${base}/categories/${encodeURIComponent(id)}/managers`, { managers });
+}
+
+export function searchBrsUsers(partOfName, page = 1, pageSize = 10) {
+    return axiosInstance.get(
+        `/api/users/user/by-part-of-name/${encodeURIComponent(partOfName)}/${page}/${pageSize}`,
+    );
 }
 
 export function createBrsClient(payload) {

@@ -220,16 +220,7 @@ const routes = [
             },
             {
                 path: "/services/events/create",
-                component: () => import('@/views/events/EventEditorPage.vue'),
-                name: 'EventCreate',
-                meta: {
-                    requiresAuth: true,
-                    permission: {
-                        type: 'Events_Event_Manage',
-                        action: 'Create'
-                    },
-                    title: 'Новое мероприятие'
-                }
+                redirect: { name: 'Events' }
             },
             {
                 path: "/services/events/:eventId/edit",
@@ -237,11 +228,47 @@ const routes = [
                 name: 'EventEdit',
                 meta: {
                     requiresAuth: true,
-                    permission: {
-                        type: 'Events_Event_Manage',
-                        action: 'Update'
-                    },
+                    anyPermission: [
+                        { type: 'Events_Event_Manage', action: 'Update' },
+                        { type: 'Events_Event_Admin', action: 'Update' }
+                    ],
                     title: 'Редактирование мероприятия'
+                }
+            },
+            {
+                path: "/services/events/:eventId/check-in-qr/:code",
+                component: () => import('@/views/events/EventCheckInQrPage.vue'),
+                name: 'EventCheckInQr',
+                meta: {
+                    requiresAuth: true,
+                    title: 'Отметка посещения'
+                }
+            },
+            {
+                path: "/services/events/list/:scope",
+                component: () => import('@/views/events/EventsManageListPage.vue'),
+                name: 'EventList',
+                meta: {
+                    requiresAuth: true,
+                    title: 'Список мероприятий'
+                },
+                beforeEnter: (to) => {
+                    const permissionStore = usePermissionStore();
+                    const scope = to.params.scope;
+
+                    if (scope === 'manual-checkin') {
+                        return permissionStore.hasPermission('Events_Participants_Manage', 'Read')
+                            ? true
+                            : { path: '/noAccess' };
+                    }
+
+                    if (['suggested', 'accepted', 'rejected'].includes(scope)) {
+                        return permissionStore.hasPermission('Events_Event_Admin', 'Read')
+                            ? true
+                            : { path: '/noAccess' };
+                    }
+
+                    return { path: '/noAccess' };
                 }
             },
             {
@@ -657,9 +684,18 @@ router.beforeEach(async (to, from) => {
     if (to.meta.permission) {
         const { type, action } = to.meta.permission;
         if (permissionStore.hasPermission(type, action)) {
-            return true;  // Продолжаем маршрут
+            return true;  // Проходим дальше
         } else {
-            return { path: '/noAccess' };  // Если полномочий нет, перенаправляем на страницу "Нет доступа"
+            return { path: '/noAccess' };  // Если доступа нет, перенаправляем на страницу "Нет доступа"
+        }
+    }
+
+    if (Array.isArray(to.meta.anyPermission)) {
+        const allowed = to.meta.anyPermission.some(({ type, action }) => (
+            permissionStore.hasPermission(type, action)
+        ));
+        if (!allowed) {
+            return { path: '/noAccess' };
         }
     }
 

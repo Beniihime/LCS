@@ -56,11 +56,18 @@ export const WIDGET_REGISTRY = [
     },
     {
         id: 'gradebook',
-        name: 'Зачётка',
+        name: 'Электронная зачётка',
         icon: 'pi pi-id-card',
         component: defineAsyncComponent(() => import('@/components/DashboardWidgets/GradebookWidget.vue')),
-        // По умолчанию не размещён — доступен только через палитру в режиме редактирования.
+        // нет permissionFilter — пользователь без профиля УМУ всё равно может добавить виджет вручную.
         defaultColumn: 2,
+    },
+    {
+        id: 'libraryCard',
+        name: 'Читательский билет',
+        icon: 'pi pi-id-card',
+        component: defineAsyncComponent(() => import('@/components/DashboardWidgets/LibraryCardWidget.vue')),
+        defaultColumn: 1,
     },
 ];
 

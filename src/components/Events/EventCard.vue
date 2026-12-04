@@ -1,6 +1,7 @@
 <template>
     <article
         class="event-card"
+        :class="{ 'event-card--selected': selected }"
         role="button"
         tabindex="0"
         :aria-label="event.title"
@@ -19,8 +20,12 @@
                 @error="coverFailed = true"
             />
             <span v-if="isNew" class="event-card-badge">Новое</span>
-            <span v-if="event.isParticipant" class="event-card-badge event-card-badge--registered">
-                Вы записаны
+            <span
+                v-if="participationInfo"
+                class="event-card-badge event-card-badge--participation"
+                :class="`event-card-badge--${participationInfo.variant}`"
+            >
+                {{ participationInfo.label }}
             </span>
             <button
                 v-if="editable"
@@ -40,12 +45,16 @@
                 </span>
             </div>
 
+            <div v-if="showStatus" class="event-card-status">
+                <EventStatusBadge :statement="event.statement" />
+            </div>
+
             <h4 class="event-card-title" :title="event.title">{{ event.title }}</h4>
 
             <div class="event-card-footer">
                 <span class="event-card-date" :title="dateLabelLong">{{ dateLabel }}</span>
 
-                <div class="event-card-locations">
+                <div v-if="showLocation" class="event-card-locations">
                     <span
                         v-for="location in visibleLocations"
                         :key="location.key"
@@ -60,6 +69,11 @@
                 <span v-if="registrationLabel" class="event-card-registration">
                     {{ registrationLabel }}
                 </span>
+
+                <span v-if="selected" class="event-card-selected">
+                    <i class="pi pi-check-circle" aria-hidden="true"></i>
+                    Выбрано
+                </span>
             </div>
         </div>
     </article>
@@ -68,6 +82,7 @@
 <script setup>
 import { computed, ref, watch } from 'vue';
 
+import EventStatusBadge from '@/components/Events/EventStatusBadge.vue';
 import {
     formatEventDate,
     formatEventDateLong,
@@ -75,6 +90,8 @@ import {
     getTodayKey,
     isRecentlyCreated,
 } from '@/utils/events.js';
+import { getEventStatusMeta } from '@/utils/eventStatus.js';
+import { getParticipationInfo } from '@/utils/eventModel.js';
 
 const props = defineProps({
     event: {
@@ -88,6 +105,14 @@ const props = defineProps({
     editable: {
         type: Boolean,
         default: false,
+    },
+    selected: {
+        type: Boolean,
+        default: false,
+    },
+    showLocation: {
+        type: Boolean,
+        default: true,
     },
 });
 
@@ -122,6 +147,14 @@ const visibleTags = computed(() => (props.event.tags ?? []).slice(0, props.maxCh
 const dateLabel = computed(() => [formatEventDate(props.event.date), props.event.time].filter(Boolean).join(', '));
 const dateLabelLong = computed(() => [formatEventDateLong(props.event.date), props.event.time].filter(Boolean).join(', '));
 const isNew = computed(() => isRecentlyCreated(props.event.createdAt, todayKey));
+const participationInfo = computed(() => getParticipationInfo(props.event.participationState));
+
+const showStatus = computed(() => {
+    if (!getEventStatusMeta(props.event.statement)) return false;
+    if (props.editable) return true;
+
+    return props.event.statement !== 'Open';
+});
 
 const registrationLabel = computed(() => {
     if (!props.event.registrationEndsAt) return '';
@@ -153,6 +186,20 @@ const registrationLabel = computed(() => {
 .event-card:focus-visible {
     outline: 2px solid var(--p-primary-color);
     outline-offset: 2px;
+}
+
+.event-card--selected {
+    border-color: var(--p-primary-color);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--p-primary-color) 45%, transparent), 0 14px 30px rgba(15, 23, 42, 0.12);
+}
+
+.event-card-selected {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    color: var(--p-primary-color);
+    font-size: 11px;
+    font-weight: 700;
 }
 
 .event-card-media {
@@ -197,11 +244,33 @@ const registrationLabel = computed(() => {
     text-transform: uppercase;
 }
 
-.event-card-badge--registered {
+.event-card-badge--participation {
     left: auto;
     right: 14px;
+    max-width: calc(100% - 28px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.event-card-badge--registered {
     background: var(--p-primary-color);
     color: var(--p-primary-contrast-color, #fff);
+}
+
+.event-card-badge--visited {
+    background: #0f766e;
+    color: #fff;
+}
+
+.event-card-badge--missed {
+    background: var(--p-red-500, #ef4444);
+    color: #fff;
+}
+
+.event-card-badge--canceled {
+    background: #64748b;
+    color: #fff;
 }
 
 .event-card-preview {
@@ -244,6 +313,12 @@ const registrationLabel = computed(() => {
     flex-wrap: wrap;
     gap: 5px;
     min-height: 24px;
+}
+
+.event-card-status {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
 }
 
 .event-card-chip {

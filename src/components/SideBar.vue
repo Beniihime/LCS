@@ -272,6 +272,7 @@ import { getCurrentUser, resetCurrentUserCache } from '@/utils/currentUser.js';
 import { runLogoutClipTransition } from '@/composables/logoutTransition';
 import { useResponsiveLayout } from '@/composables/useResponsiveLayout.js';
 import { useAppNavigation } from '@/composables/useAppNavigation.js';
+import { buildLibrarySystemItems } from '@/config/librarySystems.js';
 
 // Импортируем утилиты для сезонов
 import { 
@@ -346,6 +347,9 @@ const {
     showUmuSiriusMenu,
     showProjectOfficeMenu,
     hasUmuAccount,
+    hasLibraryAccount,
+    libraryBarcode,
+    userLastName,
 } = useAppNavigation();
 
 // Вычисляемые свойства для сезона
@@ -375,8 +379,7 @@ const servicesCatalogItems = computed(() => {
         id: 'events',
         name: 'Мероприятия',
         icon: 'pi pi-calendar-plus',
-        badge: 'Скоро',
-        disabled: true,
+        path: '/services/events',
         description: 'События, встречи и календарь мероприятий.',
     });
 
@@ -405,7 +408,7 @@ const servicesCatalogItems = computed(() => {
         { id: 'electronic-record-book', name: 'Электронная зачётка', icon: 'pi pi-id-card', path: '/electronic-record-book', description: 'Успеваемость, оценки и академические результаты.' },
         { id: 'my-curriculum', name: 'Мой учебный план', icon: 'pi pi-list-check', path: '/my-curriculum', description: 'Дисциплины, модули и график обучения по программе.' },
         { id: 'portfolio-works', name: 'Учебные работы', icon: 'pi pi-folder-open', path: '/portfolio/works', description: 'Загрузка и хранение учебных работ по дисциплинам.' },
-        { id: 'my-statistic', name:'Статистика', icon: 'pi pi-chart-line', badge: 'Скоро', disabled: true, description: 'Счета и баланс баллов по направлениям.'},
+        { id: 'my-statistic', name:'Статистика', icon: 'pi pi-chart-line', path: '/portfolio/statistics', description: 'Счета и баланс баллов по направлениям.'},
     ].filter((child) => {
         if (child.id === 'electronic-record-book') return hasUmuAccount.value;
         if (child.id === 'portfolio-works') return hasPermission('Portfolio', 'Read');
@@ -470,21 +473,17 @@ const platformsCatalogItems = computed(() => {
         children: oficial_chanels,
     });
 
-    const libraryItems = [
-        { id: 'scientific-library-website', name: 'Сайт научной библиотеки', badge: 'Платформа', icon: 'pi pi-book', description: 'Услуги и ресурсы, новости, структура, наукометрия', path: 'https://lib.sibadi.org/' },
-        { id: 'electronic-catalog-scientific-library', name: 'Электронный каталог', badge: 'Платформа', icon: 'pi pi-book', description: 'Поиск книг, статей и периодических изданий', path: 'https://bek.sibadi.org/MegaPro/Web' },
-        { id: 'lanbook', name: 'ЭБС Лань', badge: 'Платформа', icon: 'pi pi-book', description: 'Электронная библиотечная система Лань', path: 'https://e.lanbook.com/' },
-        { id: 'urait', name: 'ЮРАЙТ', badge: 'Платформа', icon: 'pi pi-graduation-cap', description: 'Образовательная платформа ЮРАЙТ', path: 'https://urait.ru/' },
-        { id: 'elibrary', name: 'eLIBRARY', badge: 'Платформа', icon: 'pi pi-database', description: 'Научная электронная библиотека eLIBRARY', path: 'https://www.elibrary.ru/defaultx.asp?' },
-    ];
-
     items.push({
         id: 'libraries',
         name: 'Библиотечные системы',
         badge: 'Платформа',
         icon: 'pi pi-folder',
         description: 'Электронные библиотеки и образовательные платформы',
-        children: libraryItems,
+        children: buildLibrarySystemItems({
+            hasAccount: hasLibraryAccount.value,
+            barcode: libraryBarcode.value,
+            surname: userLastName.value,
+        }),
     });
 
     if (showUmuSiriusMenu.value) {

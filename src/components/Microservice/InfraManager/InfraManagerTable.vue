@@ -10,6 +10,14 @@
                             <p class="requests-subtitle">Быстрый просмотр актуальных обращений и статусов.</p>
                         </div>
                         <div class="requests-toolbar-actions">
+                            <Button
+                                :icon="viewMode === 'cards' ? 'pi pi-table' : 'pi pi-th-large'"
+                                outlined
+                                severity="secondary"
+                                :aria-label="viewMode === 'cards' ? 'Табличный вид' : 'Вид карточками'"
+                                v-tooltip.bottom="viewMode === 'cards' ? 'Табличный вид' : 'Вид карточками'"
+                                @click="toggleViewMode"
+                            />
                             <Button icon="pi pi-filter" outlined severity="secondary" @click="showMobileFilters = !showMobileFilters" />
                             <Button
                                 icon="pi pi-sync"
@@ -95,7 +103,7 @@
                         <span>Показано: {{ currentPageCalls.length }}</span>
                     </div>
 
-                    <div v-if="currentPageCalls.length" class="requests-card-list">
+                    <div v-if="viewMode === 'cards' && currentPageCalls.length" class="requests-card-list">
                         <article
                             v-for="call in currentPageCalls"
                             :key="call.id"
@@ -151,6 +159,73 @@
                             </div>
                         </article>
                     </div>
+                    <DataTable
+                        v-else-if="viewMode === 'table' && currentPageCalls.length"
+                        :value="currentPageCalls"
+                        dataKey="id"
+                        stripedRows
+                        scrollable
+                        class="requests-data-table"
+                        @row-click="onTableRowClick"
+                    >
+                        <Column header="№" style="min-width: 8rem">
+                            <template #body="{ data }">
+                                <div class="requests-table-number">
+                                    <span>№ {{ data.number || '—' }}</span>
+                                    <span v-if="data.documentCount" class="requests-table-doc">
+                                        <i class="pi pi-file" aria-hidden="true"></i>{{ data.documentCount }}
+                                    </span>
+                                </div>
+                            </template>
+                        </Column>
+                        <Column header="Статус" style="min-width: 10rem">
+                            <template #body="{ data }">
+                                <Tag
+                                    :value="data.entityStateName"
+                                    :severity="getStatusSeverity(data.entityStateName)"
+                                    :icon="getStatusIcon(data.entityStateName)"
+                                />
+                            </template>
+                        </Column>
+                        <Column header="Сводка" style="min-width: 14rem">
+                            <template #body="{ data }">
+                                <span class="requests-table-clamp" :title="data.callSummaryName">{{ data.callSummaryName || '—' }}</span>
+                            </template>
+                        </Column>
+                        <Column header="Приоритет" style="min-width: 8rem">
+                            <template #body="{ data }">
+                                <Tag
+                                    :value="data.priorityName || 'Без приоритета'"
+                                    :severity="data.priorityName === 'Высокий' ? 'danger' : data.priorityName === 'Низкий' ? 'success' : 'info'"
+                                />
+                            </template>
+                        </Column>
+                        <Column header="Клиент" style="min-width: 11rem">
+                            <template #body="{ data }">
+                                <span class="requests-table-clamp" :title="data.clientFullName">{{ data.clientFullName || '—' }}</span>
+                            </template>
+                        </Column>
+                        <Column header="Инициатор" style="min-width: 11rem">
+                            <template #body="{ data }">
+                                <span class="requests-table-clamp" :title="data.initiatorFullName">{{ data.initiatorFullName || '—' }}</span>
+                            </template>
+                        </Column>
+                        <Column header="Исполнитель" style="min-width: 11rem">
+                            <template #body="{ data }">
+                                <span class="requests-table-clamp" :title="data.executorFullName">{{ data.executorFullName || '—' }}</span>
+                            </template>
+                        </Column>
+                        <Column header="Сервис" style="min-width: 10rem">
+                            <template #body="{ data }">
+                                <span class="requests-table-clamp" :title="data.serviceName">{{ data.serviceName || '—' }}</span>
+                            </template>
+                        </Column>
+                        <Column header="Описание" style="min-width: 16rem">
+                            <template #body="{ data }">
+                                <span class="requests-table-clamp" :title="data.description">{{ data.description || '—' }}</span>
+                            </template>
+                        </Column>
+                    </DataTable>
                     <div v-else class="requests-empty-state">Не найдено.</div>
 
                     <div class="requests-paginator">
@@ -190,6 +265,7 @@ import qs from 'qs';
 import { getInfraStatusIcon, getInfraStatusSeverity } from '@/utils/infraStatus.js';
 import { useResponsiveLayout } from '@/composables/useResponsiveLayout.js';
 import { useMobileTableView } from '@/composables/useMobileTableView.js';
+import { useViewModePreference } from '@/composables/useViewModePreference.js';
 
 import InfraManagerCalls from '@/components/InfraManager/InfraManagerCalls.vue';
 
@@ -199,7 +275,7 @@ const selectedUser = ref(null);
 const userSuggestions = ref([]);
 const calls = ref([]);  // Все загруженные заявки
 const currentPage = ref(1);  // Текущая страница
-const rowsPerPage = ref(12);  // Количество строк на странице
+const rowsPerPage = ref(15);  // Количество строк на странице
 const totalRecords = ref(0);  // Общее количество заявок
 const totalPages = ref(0);
 const loadedPages = ref(10);
@@ -207,6 +283,11 @@ const loadedPages = ref(10);
 const route = useRoute();
 const router = useRouter();
 const { isPhone } = useResponsiveLayout();
+const { viewMode, setViewMode } = useViewModePreference('infraCalls', 'cards');
+
+const toggleViewMode = () => {
+    setViewMode(viewMode.value === 'cards' ? 'table' : 'cards');
+};
 const {
     firstRowIndex,
     currentPageItems: currentPageCalls,
@@ -223,9 +304,9 @@ const priorityOptions = ref([]);
 const stateOptions = ref([]);
 
 const rowsPerPageOptions = [
-    { label: '12', value: 12 },
-    { label: '24', value: 24 },
-    { label: '48', value: 48 },
+    { label: '15', value: 15 },
+    { label: '30', value: 30 },
+    { label: '60', value: 60 },
 ];
 
 const getStatusSeverity = getInfraStatusSeverity;
@@ -408,6 +489,10 @@ const openCallDetails = (id) => {
             callId: id,
         },
     });
+};
+
+const onTableRowClick = ({ data } = {}) => {
+    if (data?.id) openCallDetails(data.id);
 };
 
 const clearCallDetailsQuery = () => {
@@ -740,5 +825,41 @@ main {
     .requests-card-list {
         grid-template-columns: 1fr;
     }
+}
+
+.requests-data-table :deep(.p-datatable-tbody > tr) {
+    cursor: pointer;
+}
+
+.requests-table-number {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-weight: 600;
+}
+
+.requests-table-doc {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
+    padding: 0.05rem 0.35rem;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--p-primary-color) 12%, var(--p-grey-7));
+    color: var(--p-text-muted-color, var(--p-grey-1));
+    font-size: 0.72rem;
+    font-weight: 700;
+}
+
+.requests-table-doc .pi {
+    font-size: 0.7rem;
+}
+
+.requests-table-clamp {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow-wrap: anywhere;
 }
 </style>

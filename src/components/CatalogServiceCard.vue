@@ -16,8 +16,8 @@
             <small>{{ item.description || 'Открыть раздел и продолжить работу.' }}</small>
         </span>
         <span class="catalog-service-card-footer">
-            <span>{{ item.children?.length ? 'Открыть раздел' : 'Открыть сервис' }}</span>
-            <i :class="item.children?.length ? 'pi pi-angle-right' : 'pi pi-arrow-right'"></i>
+            <span>{{ footerLabel }}</span>
+            <i :class="footerIcon"></i>
         </span>
     </button>
 </template>
@@ -45,6 +45,16 @@ const themes = [
     { accent: '#c026d3', soft: 'rgba(232, 121, 249, 0.14)' },
     { accent: '#b45309', soft: 'rgba(245, 158, 11, 0.15)' },
 ];
+
+const footerLabel = computed(() => {
+    if (props.item.footerLabel) return props.item.footerLabel;
+    return props.item.children?.length ? 'Открыть раздел' : 'Открыть сервис';
+});
+
+const footerIcon = computed(() => {
+    if (props.item.footerIcon) return props.item.footerIcon;
+    return props.item.children?.length ? 'pi pi-angle-right' : 'pi pi-arrow-right';
+});
 
 const cardStyle = computed(() => {
     const theme = themes[props.item.theme ?? props.index % themes.length];

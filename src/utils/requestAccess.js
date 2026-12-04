@@ -29,6 +29,9 @@ export async function getRequestAccess(force = false) {
                     infraManagerUserId: 'mock-infra-user',
                     hasUmuAccount: false,
                     umuStudentId: '',
+                    hasLibraryAccount: false,
+                    libraryBarcode: '',
+                    userLastName: '',
                 };
                 cachedUserId = currentUserId;
                 return cachedResult;
@@ -42,12 +45,18 @@ export async function getRequestAccess(force = false) {
                 : [];
             const infraAccount = accounts.find((account) => account.systemType === 'inframanager');
             const umuAccount = accounts.find((account) => account.systemType === 'umu');
+            const libraryAccount = accounts.find((account) => (
+                String(account.systemType ?? '').toLowerCase() === 'library'
+            ));
 
             cachedResult = {
                 showRequests: Boolean(infraAccount),
                 infraManagerUserId: infraAccount?.userIdInOtherSystem || '',
                 hasUmuAccount: Boolean(umuAccount),
                 umuStudentId: umuAccount?.userIdInOtherSystem || '',
+                hasLibraryAccount: Boolean(libraryAccount),
+                libraryBarcode: libraryAccount?.userIdInOtherSystem || '',
+                userLastName: currentUser?.lastName || '',
             };
             cachedUserId = currentUser?.id || currentUserId;
         } catch (error) {
@@ -56,6 +65,9 @@ export async function getRequestAccess(force = false) {
                 infraManagerUserId: '',
                 hasUmuAccount: false,
                 umuStudentId: '',
+                hasLibraryAccount: false,
+                libraryBarcode: '',
+                userLastName: '',
             };
             cachedUserId = currentUserId;
         } finally {

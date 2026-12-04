@@ -2,7 +2,9 @@ import { computed, ref, watch } from 'vue';
 
 import { usePermissionStore } from '@/stores/permissions.js';
 import {
+    getAdminEvents,
     getEventCalendar,
+    getManualCheckInEvents,
     getMyEvents,
     getOpenEvents,
     getPopularEvents,
@@ -10,10 +12,12 @@ import {
     getRegisteredEvents,
     getTags,
 } from '@/api/events.js';
-import { normalizeEvents } from '@/utils/eventModel.js';
+import { isActiveParticipation, normalizeEvents } from '@/utils/eventModel.js';
 import {
     canManageEvents,
+    canManageParticipants,
     canManageTags,
+    canReadEventAdmin,
 } from '@/utils/eventPermissions.js';
 import {
     getTodayKey,
@@ -21,6 +25,7 @@ import {
 } from '@/utils/events.js';
 
 const FEED_SIZE = 9;
+const MANAGEMENT_FEED_SIZE = 10;
 const MONTHS_RANGE = 2;
 const WEEKDAYS = ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'];
 
@@ -70,11 +75,22 @@ export const useEventsPage = () => {
     const recommendedSource = ref([]);
     const popularSource = ref([]);
     const mySource = ref([]);
+    const adminSuggestedSource = ref([]);
+    const adminAcceptedSource = ref([]);
+    const adminRejectedSource = ref([]);
+    const adminSuggestedTotal = ref(0);
+    const adminAcceptedTotal = ref(0);
+    const adminRejectedTotal = ref(0);
+    const manualCheckInSource = ref([]);
+    const manualCheckInTotal = ref(0);
+    const managementLoading = ref(false);
     const tags = ref([]);
     const knownTags = new Map();
     const calendarDateKeys = ref(new Set());
     const loading = ref(false);
     const error = ref(null);
+    const filteredEvents = ref([]);
+    const searchLoading = ref(false);
 
     const query = ref('');
     const tagQuery = ref('');
@@ -82,6 +98,11 @@ export const useEventsPage = () => {
     const selectedDateKey = ref(null);
 
     const canManage = computed(() => canManageEvents(permissionStore));
+    const canAdmin = computed(() => canReadEventAdmin(permissionStore));
+    const canCheckIn = computed(() => canManageParticipants(permissionStore));
+    const canOpenManagement = computed(() => (
+        canManage.value || canAdmin.value || canCheckIn.value
+    ));
     const canManageTagsList = computed(() => canManageTags(permissionStore));
 
     const todayKey = computed(() => getTodayKey());
@@ -121,43 +142,23 @@ export const useEventsPage = () => {
         || selectedTags.value.every((tagId) => event.tagIds.includes(tagId))
     );
 
-    const matchesQuery = (event) => {
-        const search = query.value.trim().toLowerCase();
-        if (!search) return true;
-
-        const haystack = [
-            event.title,
-            event.description,
-            event.location,
-            event.city,
-            ...event.tags.map((tag) => tag.title),
-        ]
-            .filter(Boolean)
-            .join(' ')
-            .toLowerCase();
-
-        return haystack.includes(search);
-    };
-
-    const matchingEvents = computed(() => openEvents.value.filter((event) => (
-        matchesTags(event)
-        && matchesQuery(event)
-        && (!selectedDateKey.value || event.date === selectedDateKey.value)
-    )));
-
     const hasActiveFilters = computed(() => (
         Boolean(query.value.trim())
         || selectedTags.value.length > 0
         || Boolean(selectedDateKey.value)
     ));
 
+    const matchingEvents = computed(() => {
+        const source = hasActiveFilters.value ? filteredEvents.value : openEvents.value;
+        return source.filter((event) => matchesTags(event));
+    });
+
     const gridEvents = computed(() => matchingEvents.value.slice().sort(sortByDate));
 
-    const registeredEvents = computed(() => (
-        registeredSource.value.length
-            ? registeredSource.value
-            : openEvents.value.filter((event) => event.isParticipant)
-    ));
+    const registeredEvents = computed(() => {
+        const source = registeredSource.value.length ? registeredSource.value : openEvents.value;
+        return source.filter((event) => isActiveParticipation(event.participationState));
+    });
 
     const recommendedEvents = computed(() => (
         recommendedSource.value.length ? recommendedSource.value : openEvents.value
@@ -191,6 +192,16 @@ export const useEventsPage = () => {
     const hasMoreRegistered = computed(() => registeredEvents.value.length > FEED_SIZE);
     const hasMoreMy = computed(() => myEvents.value.length > FEED_SIZE);
 
+    const suggestedFeedEvents = computed(() => adminSuggestedSource.value);
+    const acceptedFeedEvents = computed(() => adminAcceptedSource.value);
+    const rejectedFeedEvents = computed(() => adminRejectedSource.value);
+    const hasMoreSuggested = computed(() => adminSuggestedTotal.value > adminSuggestedSource.value.length);
+    const hasMoreAccepted = computed(() => adminAcceptedTotal.value > adminAcceptedSource.value.length);
+    const hasMoreRejected = computed(() => adminRejectedTotal.value > adminRejectedSource.value.length);
+
+    const manualCheckInFeedEvents = computed(() => manualCheckInSource.value);
+    const hasMoreManualCheckIn = computed(() => manualCheckInTotal.value > manualCheckInSource.value.length);
+
     const toggleTag = (tagId) => {
         selectedTags.value = selectedTags.value.includes(tagId)
             ? selectedTags.value.filter((id) => id !== tagId)
@@ -211,6 +222,65 @@ export const useEventsPage = () => {
         selectedTags.value = [];
         selectedDateKey.value = null;
     };
+
+    let searchRequestId = 0;
+    let searchTimer = null;
+
+    const buildSearchFilters = () => {
+        const filters = {};
+        const title = query.value.trim();
+
+        if (title) filters.Title = title;
+        if (selectedTags.value.length) filters.TagsIds = [...selectedTags.value];
+        if (selectedDateKey.value) filters.Date = `${selectedDateKey.value}T00:00:00`;
+
+        return filters;
+    };
+
+    const loadFilteredEvents = async () => {
+        const filters = buildSearchFilters();
+        const requestId = ++searchRequestId;
+
+        if (!Object.keys(filters).length) {
+            filteredEvents.value = [];
+            searchLoading.value = false;
+            return;
+        }
+
+        searchLoading.value = true;
+        try {
+            const result = await getOpenEvents(filters);
+            if (requestId !== searchRequestId) return;
+
+            filteredEvents.value = normalizeEvents(result.entities ?? []);
+        } catch {
+            if (requestId === searchRequestId) {
+                filteredEvents.value = [];
+            }
+        } finally {
+            if (requestId === searchRequestId) {
+                searchLoading.value = false;
+            }
+        }
+    };
+
+    const scheduleFilteredLoad = () => {
+        window.clearTimeout(searchTimer);
+
+        if (!hasActiveFilters.value) {
+            searchRequestId += 1;
+            filteredEvents.value = [];
+            searchLoading.value = false;
+            return;
+        }
+
+        searchLoading.value = true;
+        searchTimer = window.setTimeout(() => {
+            loadFilteredEvents();
+        }, 300);
+    };
+
+    watch([query, selectedTags, selectedDateKey], scheduleFilteredLoad);
 
     const hasEvent = (dateMeta) => {
         if (!dateMeta || dateMeta.otherMonth) return false;
@@ -271,6 +341,51 @@ export const useEventsPage = () => {
         }
     };
 
+    const loadAdminStatusFeed = async (statement, target, total) => {
+        try {
+            const response = await getAdminEvents({ Statement: [statement] }, 1, MANAGEMENT_FEED_SIZE);
+            target.value = normalizeEvents(response.entities ?? []);
+            total.value = response.countEntities ?? target.value.length;
+        } catch {
+            target.value = [];
+            total.value = 0;
+        }
+    };
+
+    const loadManualCheckInFeed = async () => {
+        try {
+            const response = await getManualCheckInEvents({}, 1, MANAGEMENT_FEED_SIZE);
+            manualCheckInSource.value = normalizeEvents(response.entities ?? []);
+            manualCheckInTotal.value = response.countEntities ?? manualCheckInSource.value.length;
+        } catch {
+            manualCheckInSource.value = [];
+            manualCheckInTotal.value = 0;
+        }
+    };
+
+    const loadManagementLists = async () => {
+        if (!canAdmin.value && !canCheckIn.value) return;
+
+        managementLoading.value = true;
+        const requests = [];
+
+        if (canAdmin.value) {
+            requests.push(loadAdminStatusFeed('Suggested', adminSuggestedSource, adminSuggestedTotal));
+            requests.push(loadAdminStatusFeed('Accepted', adminAcceptedSource, adminAcceptedTotal));
+            requests.push(loadAdminStatusFeed('Rejected', adminRejectedSource, adminRejectedTotal));
+        }
+
+        if (canCheckIn.value) {
+            requests.push(loadManualCheckInFeed());
+        }
+
+        try {
+            await Promise.allSettled(requests);
+        } finally {
+            managementLoading.value = false;
+        }
+    };
+
     const loadAll = async () => {
         loading.value = true;
         error.value = null;
@@ -283,7 +398,7 @@ export const useEventsPage = () => {
                 getPopularEvents(),
             ];
 
-            if (canManage.value) {
+            if (canManage.value || canAdmin.value) {
                 requests.push(getMyEvents());
             }
 
@@ -335,16 +450,30 @@ export const useEventsPage = () => {
         myEvents,
         myFeedEvents,
         hasMoreMy,
+        suggestedFeedEvents,
+        acceptedFeedEvents,
+        rejectedFeedEvents,
+        hasMoreSuggested,
+        hasMoreAccepted,
+        hasMoreRejected,
+        manualCheckInFeedEvents,
+        hasMoreManualCheckIn,
+        managementLoading,
         canManage,
+        canAdmin,
+        canCheckIn,
+        canOpenManagement,
         canManageTags: canManageTagsList,
         loading,
         error,
+        searchLoading,
         toggleTag,
         resetTags,
         resetFilters,
         selectDate,
         hasEvent,
         loadAll,
+        loadManagementLists,
         loadTags,
         loadCalendar,
     };

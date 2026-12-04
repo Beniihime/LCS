@@ -11,6 +11,14 @@ export const canCreateEvent = (permissionStore) => (
     permissionStore.hasPermission(EVENTS_EVENT_MANAGE_RESOURCE, 'Create')
 );
 
+export const canCreateEventAdmin = (permissionStore) => (
+    permissionStore.hasPermission(EVENTS_EVENT_ADMIN_RESOURCE, 'Create')
+);
+
+export const canReadEventAdmin = (permissionStore) => (
+    permissionStore.hasPermission(EVENTS_EVENT_ADMIN_RESOURCE, 'Read')
+);
+
 export const canUpdateEvent = (permissionStore) => (
     permissionStore.hasPermission(EVENTS_EVENT_MANAGE_RESOURCE, 'Update')
 );
@@ -21,6 +29,10 @@ export const canDeleteEvent = (permissionStore) => (
 
 export const canChangeEventStatus = (permissionStore) => (
     permissionStore.hasPermission(EVENTS_EVENT_ADMIN_RESOURCE, 'Update')
+);
+
+export const canManageEventStatus = (permissionStore) => (
+    permissionStore.hasPermission(EVENTS_EVENT_MANAGE_RESOURCE, 'Update')
 );
 
 export const canManageTags = (permissionStore) => (

@@ -43,7 +43,7 @@
                     </button>
 
                     <button
-                        v-if="canManage"
+                        v-if="canOpenManagement"
                         type="button"
                         class="events-hero-toggle"
                         :class="{ 'events-hero-manage--active': viewMode === 'management' }"
@@ -88,7 +88,7 @@
             </template>
 
             <template v-else-if="viewMode === 'management'">
-                <section class="events-section">
+                <section v-if="canManage || canAdmin" class="events-section">
                     <EventFeedRow
                         title="Мои мероприятия"
                         :events="myFeedEvents"
@@ -98,6 +98,56 @@
                         @preview="openEvent"
                         @edit="openEdit"
                         @show-all="fullList = 'my'"
+                    />
+                </section>
+
+                <section v-if="canAdmin" class="events-section">
+                    <EventFeedRow
+                        title="Предложенные мероприятия"
+                        :events="suggestedFeedEvents"
+                        :show-all-label="hasMoreSuggested ? 'Все предложенные' : ''"
+                        :editable="true"
+                        @open="openEvent"
+                        @preview="openEvent"
+                        @edit="openEdit"
+                        @show-all="openManageList('suggested')"
+                    />
+                </section>
+
+                <section v-if="canAdmin" class="events-section">
+                    <EventFeedRow
+                        title="Принятые мероприятия"
+                        :events="acceptedFeedEvents"
+                        :show-all-label="hasMoreAccepted ? 'Все принятые' : ''"
+                        :editable="true"
+                        @open="openEvent"
+                        @preview="openEvent"
+                        @edit="openEdit"
+                        @show-all="openManageList('accepted')"
+                    />
+                </section>
+
+                <section v-if="canAdmin" class="events-section">
+                    <EventFeedRow
+                        title="Отклонённые мероприятия"
+                        :events="rejectedFeedEvents"
+                        :show-all-label="hasMoreRejected ? 'Все отклонённые' : ''"
+                        :editable="true"
+                        @open="openEvent"
+                        @preview="openEvent"
+                        @edit="openEdit"
+                        @show-all="openManageList('rejected')"
+                    />
+                </section>
+
+                <section v-if="canCheckIn" class="events-section">
+                    <EventFeedRow
+                        title="Управление посещением"
+                        subtitle="Мероприятия, где вы отвечаете за ручную отметку"
+                        :events="manualCheckInFeedEvents"
+                        :show-all-label="hasMoreManualCheckIn ? 'Все мероприятия' : ''"
+                        @open="openCheckIn"
+                        @show-all="openManageList('manual-checkin')"
                     />
                 </section>
             </template>
@@ -298,7 +348,12 @@
                             />
                         </div>
 
+                        <div v-if="searchLoading" class="events-loading">
+                            <Skeleton v-for="index in 4" :key="index" height="220px" borderRadius="16px" />
+                        </div>
+
                         <EventGridSection
+                            v-else
                             :title="hasActiveFilters ? 'Результаты' : 'Все мероприятия'"
                             :events="gridEvents"
                             :show-header="true"
@@ -310,10 +365,23 @@
             </template>
         </div>
 
+        <EventCreateDialog
+            v-model:visible="isCreateVisible"
+            @created="onEventCreated"
+        />
+
         <EventDetailDialog
             v-model:visible="isDetailVisible"
             :event="selectedEvent"
             @open-similar="openEvent"
+            @registered="onEventRegistrationChanged"
+            @unregistered="onEventRegistrationChanged"
+        />
+
+        <EventCheckInParticipantsDialog
+            v-model:visible="isCheckInVisible"
+            :event="selectedCheckInEvent"
+            @changed="onCheckInChanged"
         />
 
         <EventUserTagsDialog
@@ -340,7 +408,9 @@ import InputText from 'primevue/inputtext';
 import OverlayPanel from 'primevue/overlaypanel';
 import Skeleton from 'primevue/skeleton';
 
-import { getEvent } from '@/api/events.js';
+import { getEventPublic } from '@/api/events.js';
+import EventCheckInParticipantsDialog from '@/components/Events/EventCheckInParticipantsDialog.vue';
+import EventCreateDialog from '@/components/Events/EventCreateDialog.vue';
 import EventDetailDialog from '@/components/Events/EventDetailDialog.vue';
 import EventFeedRow from '@/components/Events/EventFeedRow.vue';
 import EventGridSection from '@/components/Events/EventGridSection.vue';
@@ -349,7 +419,12 @@ import EventUserTagsDialog from '@/components/Events/EventUserTagsDialog.vue';
 import { useEventsPage } from '@/composables/useEventsPage.js';
 import { usePermissionStore } from '@/stores/permissions.js';
 import { normalizeEvent } from '@/utils/eventModel.js';
-import { canCreateEvent } from '@/utils/eventPermissions.js';
+import {
+    canChangeEventStatus,
+    canCreateEvent,
+    canCreateEventAdmin,
+    canUpdateEvent,
+} from '@/utils/eventPermissions.js';
 import { countLabel, toDateKey } from '@/utils/events.js';
 
 const {
@@ -371,29 +446,47 @@ const {
     myEvents,
     myFeedEvents,
     hasMoreMy,
+    suggestedFeedEvents,
+    acceptedFeedEvents,
+    rejectedFeedEvents,
+    hasMoreSuggested,
+    hasMoreAccepted,
+    hasMoreRejected,
+    manualCheckInFeedEvents,
+    hasMoreManualCheckIn,
     canManage,
+    canAdmin,
+    canCheckIn,
+    canOpenManagement,
     canManageTags,
     loading,
     error,
+    searchLoading,
     toggleTag,
     resetTags,
     resetFilters,
     selectDate,
     hasEvent,
     loadAll,
+    loadManagementLists,
 } = useEventsPage();
 
 const route = useRoute();
 const router = useRouter();
 const permissionStore = usePermissionStore();
-const canCreate = computed(() => canCreateEvent(permissionStore));
+const canCreate = computed(() => (
+    canCreateEvent(permissionStore) || canCreateEventAdmin(permissionStore)
+));
 
 const viewMode = ref('board');
 const fullList = ref(null);
 const selectedEvent = ref(null);
+const isCreateVisible = ref(false);
 const isDetailVisible = ref(false);
 const isTagsVisible = ref(false);
 const isUserTagsVisible = ref(false);
+const selectedCheckInEvent = ref(null);
+const isCheckInVisible = ref(false);
 
 const tagsTrackRef = ref(null);
 const daysTrackRef = ref(null);
@@ -420,7 +513,11 @@ const fullListSources = {
 const fullListEvents = computed(() => (fullList.value ? fullListSources[fullList.value].events.value : []));
 const fullListTitle = computed(() => (fullList.value ? fullListSources[fullList.value].title : ''));
 const fullListCountLabel = computed(() => countLabel(fullListEvents.value.length, ['мероприятие', 'мероприятия', 'мероприятий']));
-const resultsLabel = computed(() => countLabel(gridEvents.value.length, ['мероприятие', 'мероприятия', 'мероприятий']));
+const resultsLabel = computed(() => (
+    searchLoading.value
+        ? 'Поиск…'
+        : countLabel(gridEvents.value.length, ['мероприятие', 'мероприятия', 'мероприятий'])
+));
 
 const scrollBy = (element, direction) => {
     element?.scrollBy({
@@ -459,6 +556,10 @@ const onCalendarDateSelect = () => {
     calendarPanelRef.value?.hide();
 };
 
+const openManageList = (scope) => {
+    router.push({ name: 'EventList', params: { scope } });
+};
+
 const toggleManagement = () => {
     if (viewMode.value === 'management') {
         viewMode.value = 'board';
@@ -466,6 +567,7 @@ const toggleManagement = () => {
         resetFilters();
         fullList.value = null;
         viewMode.value = 'management';
+        loadManagementLists();
     }
 };
 
@@ -476,19 +578,44 @@ const openEvent = async (event) => {
     isDetailVisible.value = true;
 
     try {
-        const response = await getEvent(event.id);
+        const response = await getEventPublic(event.id);
         if (response?.data) selectedEvent.value = normalizeEvent(response.data);
     } catch {
         // Карточка из списка уже содержит основные данные.
     }
 };
 
+const openCheckIn = (event) => {
+    if (!event) return;
+
+    selectedCheckInEvent.value = event;
+    isCheckInVisible.value = true;
+};
+
+const onCheckInChanged = () => {
+    loadManagementLists();
+};
+
 const openCreate = () => {
-    router.push({
-        name: 'EventCreate',
+    isCreateVisible.value = true;
+};
+
+const onEventCreated = async (eventId) => {
+    isCreateVisible.value = false;
+    if (!eventId) return;
+
+    if (!canUpdateEvent(permissionStore) && !canChangeEventStatus(permissionStore)) {
+        await loadAll();
+        await router.push({ name: 'Events' });
+        return;
+    }
+
+    await router.push({
+        name: 'EventEdit',
+        params: { eventId },
         query: {
             returnTo: route.fullPath,
-            mode: viewMode.value,
+            mode: 'management',
         },
     });
 };
@@ -510,6 +637,19 @@ const onTagsChanged = async () => {
     await loadAll();
 };
 
+const onEventRegistrationChanged = async (eventId) => {
+    await loadAll();
+
+    if (!eventId) return;
+
+    try {
+        const response = await getEventPublic(eventId);
+        if (response?.data) selectedEvent.value = normalizeEvent(response.data);
+    } catch {
+        // Оставляем уже открытое мероприятие.
+    }
+};
+
 const onUserTagsChanged = async () => {
     await loadAll();
 };
@@ -526,6 +666,7 @@ watch(pickerValue, (value) => {
 onMounted(async () => {
     if (route.query.mode === 'management') viewMode.value = 'management';
     await loadAll();
+    if (viewMode.value === 'management') await loadManagementLists();
     await nextTick();
     if (selectedDateKey.value) revealDay(selectedDateKey.value);
 });

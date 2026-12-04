@@ -21,6 +21,7 @@ export async function getInterfaceSettings() {
         columns: Array.isArray(data.columns) ? data.columns : null,
         themeMode: typeof data.themeMode === 'string' ? data.themeMode : 'auto',
         accentColor: data.accentColor ?? null,
+        viewModes: data.viewModes && typeof data.viewModes === 'object' ? data.viewModes : {},
     };
 }
 
@@ -29,4 +30,11 @@ export async function getInterfaceSettings() {
  */
 export function saveInterfaceSettings(payload) {
     return axiosInstance.put(BASE_URL, payload);
+}
+
+/**
+ * Сохранить только режимы отображения списков: { requests: 'cards'|'table', ... }.
+ */
+export function saveInterfaceViewModes(viewModes) {
+    return axiosInstance.put(`${BASE_URL}/view-modes`, { viewModes });
 }

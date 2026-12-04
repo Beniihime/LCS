@@ -7,7 +7,7 @@ export const buildUserFullName = (user) => (
 
 export const managerOptionFromUser = (user) => ({
     id: user.id,
-    fullName: buildUserFullName(user) || user.id,
+    fullName: user.fullName || buildUserFullName(user) || user.id,
 });
 
 export const toCategoryModel = (category) => ({
@@ -65,6 +65,7 @@ export const snapshotCategory = (data) => ({
     score: data.score,
     isActive: data.isActive,
     scoreLifeTime: data.scoreLifeTime,
+    responsibleIds: [...(data.responsibleIds || [])],
 });
 
 export const toClientModel = (client) => ({

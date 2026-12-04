@@ -1,3 +1,5 @@
+import { getBaseUrl } from '@/utils/baseUrl.js';
+
 const MONTHS_GENITIVE = [
     'января',
     'февраля',
@@ -141,3 +143,10 @@ const hashString = (value) => {
 export const stringHue = (value) => hashString(value) % 360;
 
 export const personAvatarColor = (value) => `hsl(${stringHue(value)}, 38%, 44%)`;
+
+export const buildEventCheckInUrl = (eventId, code) => {
+    if (!eventId || !code) return '';
+
+    const base = getBaseUrl().replace(/\/+$/, '');
+    return `${base}/services/events/${encodeURIComponent(eventId)}/check-in-qr/${encodeURIComponent(code)}`;
+};

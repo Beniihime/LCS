@@ -136,6 +136,11 @@
             </template>
         </div>
     </Dialog>
+
+    <LibraryCardDialog
+        v-model:visible="libraryCardVisible"
+        :barcode="libraryCardBarcode"
+    />
 </template>
 
 <script setup>
@@ -154,6 +159,7 @@ import axiosInstance from '@/utils/axios.js';
 import CatalogServiceCard from '@/components/CatalogServiceCard.vue';
 import { canAccessNewsManagement } from '@/api/news.js';
 import AccentColorEditor from '@/components/Utils/AccentColorEditor.vue';
+import LibraryCardDialog from '@/components/Library/LibraryCardDialog.vue';
 
 const props = defineProps({
     visible: Boolean,
@@ -171,6 +177,8 @@ const toast = useToast();
 const notificationStore = useNotificationStore();
 const activeParent = ref(null);
 const parentStack = ref([]);
+const libraryCardVisible = ref(false);
+const libraryCardBarcode = ref('');
 const canManageNews = computed(() => canAccessNewsManagement(permissionStore));
 const canAccessInfraSuite = computed(() => permissionStore.hasPermission('InfraManager', 'Read'));
 const canReadUmuSirius = computed(() => props.platformItems.some((item) => item.id === 'umu-sirius'));
@@ -284,6 +292,12 @@ const goBack = () => {
 };
 
 const openItem = (item) => {
+    if (item.action === 'library-card') {
+        libraryCardBarcode.value = item.barcode || '';
+        libraryCardVisible.value = true;
+        return;
+    }
+
     if (item.disabled || item.id === 'project-office' || item.id === 'umu-sirius') return;
     if (item.children?.length) {
         if (activeParent.value) {
