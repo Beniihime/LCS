@@ -554,18 +554,30 @@ const routes = [
             },
             {
                 path: "/schedule/group/:idGroup",
-                component: () => import('@/components/Schedule/ScheduleGroup.vue'),
+                component: () => import('@/components/Schedule/ScheduleDetailsPage.vue'),
                 name: 'ScheduleGroup',
+                props: { entityType: 'group' },
+                meta: {
+                    public: true,
+                }
             },
             {
                 path: "/schedule/room/:idAudLine",
-                component: () => import('@/components/Schedule/ScheduleAud.vue'),
+                component: () => import('@/components/Schedule/ScheduleDetailsPage.vue'),
                 name: 'ScheduleAud',
+                props: { entityType: 'room' },
+                meta: {
+                    public: true,
+                }
             },
             {
                 path: "/schedule/teacher/:idTeacher",
-                component: () => import('@/components/Schedule/ScheduleTeach.vue'),
+                component: () => import('@/components/Schedule/ScheduleDetailsPage.vue'),
                 name: 'ScheduleTeach',
+                props: { entityType: 'teacher' },
+                meta: {
+                    public: true,
+                }
             },
             // Notifications
             {
