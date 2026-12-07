@@ -9,6 +9,7 @@ import {
 } from '@/api/umuSirius.js';
 import { projectShowcaseInitiatorResource, projectShowcaseSuResource } from '@/api/projectShowcase.js';
 import { ENABLE_PROJECT_OFFICE } from '@/config/features.js';
+import { canAccessBrs } from '@/utils/brsPermissions.js';
 
 const TOP_NAV_ITEMS = [
     { id: 'overview', name: 'Главная', path: '/overview', icon: 'pi pi-home' },
@@ -24,6 +25,13 @@ const SERVICE_NAV_ITEMS = [
 const ADMIN_NAV_ITEMS = [
     { id: 'users', name: 'Пользователи', path: '/users', icon: 'pi pi-users' },
     { id: 'rbac', name: 'Роли', path: '/rbac', icon: 'pi pi-sitemap' },
+    {
+        id: 'brs-settings',
+        name: 'Настройки БРС',
+        path: '/brs/settings',
+        icon: 'pi pi-sliders-h',
+        description: 'Категории, ответственные и подключение внешних систем.',
+    },
     { id: 'health-checks', name: 'Проверка сервисов', path: '/service-health', icon: 'pi pi-chart-line' },
     {
         id: 'ticket-responsibles',
@@ -36,6 +44,7 @@ const ADMIN_NAV_ITEMS = [
 const ADMIN_NAV_ORDER = [
     'users',
     'rbac',
+    'brs-settings',
     'ticket-responsibles',
     'health-checks',
 ];
@@ -50,6 +59,10 @@ const QUICK_ACTION_ITEMS = [
 export const useAppNavigation = () => {
     const permissionStore = usePermissionStore();
     const showRequests = ref(false);
+    const hasUmuAccount = ref(false);
+    const hasLibraryAccount = ref(false);
+    const libraryBarcode = ref('');
+    const userLastName = ref('');
 
     const hasPermission = (type, action) => permissionStore.hasPermission(type, action);
     const canAccessStudentTickets = () => (
@@ -65,6 +78,7 @@ export const useAppNavigation = () => {
             '/tickets/my-requests': canAccessStudentTickets(),
             '/tickets/responsibles': hasPermission('ResponsibleTicketStudentGroup', 'Read'),
             '/service-health': hasPermission('InfraManager', 'Read'),
+            '/brs/settings': canAccessBrs(permissionStore),
         };
 
         if (path === '/requests') {
@@ -138,6 +152,10 @@ export const useAppNavigation = () => {
         try {
             const requestAccess = await getRequestAccess();
             showRequests.value = requestAccess.showRequests;
+            hasUmuAccount.value = Boolean(requestAccess.hasUmuAccount);
+            hasLibraryAccount.value = Boolean(requestAccess.hasLibraryAccount);
+            libraryBarcode.value = requestAccess.libraryBarcode || '';
+            userLastName.value = requestAccess.userLastName || '';
         } catch (error) {
             console.debug('Не удалось определить доступность раздела заявок:', error);
         }
@@ -154,6 +172,10 @@ export const useAppNavigation = () => {
         umuSiriusItems,
         projectOfficeItems,
         quickActions,
+        hasUmuAccount,
+        hasLibraryAccount,
+        libraryBarcode,
+        userLastName,
         showTicketsMenu: computed(() => ticketsItems.value.length > 0),
         showIdoMenu: computed(() => true),
         showUmuSiriusMenu: computed(() => umuSiriusItems.value.length > 0),

@@ -27,6 +27,11 @@ export async function getRequestAccess(force = false) {
                 cachedResult = {
                     showRequests: true,
                     infraManagerUserId: 'mock-infra-user',
+                    hasUmuAccount: false,
+                    umuStudentId: '',
+                    hasLibraryAccount: false,
+                    libraryBarcode: '',
+                    userLastName: '',
                 };
                 cachedUserId = currentUserId;
                 return cachedResult;
@@ -38,17 +43,31 @@ export async function getRequestAccess(force = false) {
             const accounts = Array.isArray(currentUser?.externalAccounts)
                 ? currentUser.externalAccounts
                 : [];
-            const infraAccount = accounts.find((account) => Number(account.systemType) === INFRA_MANAGER_SYSTEM_TYPE);
+            const infraAccount = accounts.find((account) => account.systemType === 'inframanager');
+            const umuAccount = accounts.find((account) => account.systemType === 'umu');
+            const libraryAccount = accounts.find((account) => (
+                String(account.systemType ?? '').toLowerCase() === 'library'
+            ));
 
             cachedResult = {
                 showRequests: Boolean(infraAccount),
                 infraManagerUserId: infraAccount?.userIdInOtherSystem || '',
+                hasUmuAccount: Boolean(umuAccount),
+                umuStudentId: umuAccount?.userIdInOtherSystem || '',
+                hasLibraryAccount: Boolean(libraryAccount),
+                libraryBarcode: libraryAccount?.userIdInOtherSystem || '',
+                userLastName: currentUser?.lastName || '',
             };
             cachedUserId = currentUser?.id || currentUserId;
         } catch (error) {
             cachedResult = {
                 showRequests: false,
                 infraManagerUserId: '',
+                hasUmuAccount: false,
+                umuStudentId: '',
+                hasLibraryAccount: false,
+                libraryBarcode: '',
+                userLastName: '',
             };
             cachedUserId = currentUserId;
         } finally {

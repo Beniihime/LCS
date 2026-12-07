@@ -12,7 +12,6 @@
                                 v-model="whoami"
                                 :suggestions="userSuggestions"
                                 class="custom-input"
-                                optionValue="id"
                                 @complete="searchUsers"
                                 optionLabel="fullName"
                                 placeholder="Выберите пользователя..."
@@ -21,13 +20,14 @@
                         </div>
                     </div>
                 </div>
+                <template v-if="isUserSelected">
                 <div class="row request-form-row">
                     <div class="col">
                         <label for="service">Сервис</label>
                         <TreeSelect 
                             v-model="selectedService"
                             :options="serviceTree"
-                            :disabled="!whoami"
+                            :disabled="!isUserSelected"
                             placeholder="Выберите сервис..."
                             filter
                             class="form-input"
@@ -42,18 +42,18 @@
                     <div class="col">
                         <label for="priority">Приоритет</label>
                         <InputText id="priority" readonly v-model="store.selectedPriority" class="form-input" placeholder="Выберите приоритет..." @click="toggle"/>
-                        <Popover ref="op">
+                        <Popover ref="op" :breakpoints="{ '768px': 'min(92vw, 520px)' }">
                             <PrioritySelect />
                         </Popover>
                     </div>
                 </div>
-                <div class="row request-form-row">
+                <div v-if="!isWebsiteServiceSelected" class="row request-form-row">
                     <div class="col">
                         <label for="shortDescriprion">Аудитория</label>
                         <InputText id="shortDescriprion" v-model="shortDescriprion" class="form-input" placeholder="Введите аудиторию..."/>
                     </div>
                 </div>
-                <div class="row request-form-row">
+                <div v-if="!isWebsiteServiceSelected" class="row request-form-row">
                     <div class="col">
                         <label for="inventoryNumber">Инвентарный номер</label>
                         <InputText
@@ -66,8 +66,16 @@
                 </div>
                 <div class="row request-form-row">
                     <div class="col">
-                        <label for="description">Краткое описание</label>
-                        <Textarea id="descriprion" v-model="description" class="form-input" rows="4" placeholder="Введите описание..."/>
+                        <label for="description">Краткое описание <span class="required-mark">*</span></label>
+                        <Textarea
+                            id="description"
+                            v-model="description"
+                            class="form-input"
+                            rows="4"
+                            placeholder="Введите описание..."
+                            :invalid="Boolean(descriptionError)"
+                        />
+                        <small v-if="descriptionError" class="p-error request-form-error">{{ descriptionError }}</small>
                     </div>
                 </div>
                 <div class="row request-form-row">
@@ -150,6 +158,11 @@
                         </small>
                     </div>
                 </div>
+                </template>
+                <div v-else class="request-form-note">
+                    <strong>Примечание</strong>
+                    <p>В выпадающем списке выберите пользователя, для которого создаете заявку. Если не получается найти пользователя, попробуйте убрать из введенного текста знаки препинания.</p>
+                </div>
                 <div class="row align-items-center justify-content-end request-form-actions">
                     <div class="col-auto">
                         <div class="create-call-action" @click="handleCreateClick">
@@ -158,7 +171,7 @@
                                 label="Создать заявку"
                                 severity="success"
                                 :loading="isSubmitting"
-                                :disabled="isSubmitting || isCreateBlocked"
+                                :disabled="isSubmitting || isCreateBlocked || !isUserSelected"
                                 @click="createCall"
                             />
                         </div>
@@ -192,6 +205,8 @@ const visible = ref(false);
 const whoami = ref('');
 const loading = ref(false);
 
+const isUserSelected = computed(() => !!whoami.value && typeof whoami.value === 'object');
+
 const userSuggestions = ref([]);
 
 const selectedService = ref(null);
@@ -199,6 +214,7 @@ const serviceTree = ref([]);
 const shortDescriprion = ref('');
 const inventoryNumber = ref('');
 const description = ref('');
+const descriptionError = ref('');
 const attachments = ref([]);
 const isSubmitting = ref(false);
 
@@ -210,6 +226,7 @@ const hasUploadingAttachments = computed(() => attachments.value.some((attachmen
 )));
 const hasAttachmentErrors = computed(() => attachments.value.some((attachment) => attachment.status === 'error'));
 const isCreateBlocked = computed(() => hasUploadingAttachments.value || hasAttachmentErrors.value);
+const hasDescription = computed(() => description.value.trim().length > 0);
 
 const createAttachmentRecord = (file) => ({
     localId: `attachment-${Date.now()}-${attachmentSequence += 1}`,
@@ -351,10 +368,13 @@ const fetchServices = async () => {
 
 // Преобразование дерева в объект для быстрого поиска
 const serviceMap = ref({});
+const websiteServiceKeys = ref(new Set());
 
 const transformServicesToTree = (data) => {
   const map = {};
+  const websiteKeys = new Set();
   const tree = data.map((category) => {
+    const isWebsiteRoot = category.id === WEBSITE_SERVICE_ROOT_ID;
     const categoryNode = {
       key: category.id,
       label: category.name,
@@ -375,6 +395,12 @@ const transformServicesToTree = (data) => {
           map[item.key] = `${category.name} > ${service.name} > ${item.label}`;
         });
         map[serviceNode.key] = `${category.name} > ${service.name}`;
+
+        if (isWebsiteRoot) {
+          websiteKeys.add(serviceNode.key);
+          serviceNode.children.forEach((item) => websiteKeys.add(item.key));
+        }
+
         return serviceNode;
       }),
     };
@@ -384,10 +410,30 @@ const transformServicesToTree = (data) => {
   });
 
   serviceMap.value = map;
+  websiteServiceKeys.value = websiteKeys;
   return tree;
 };
 
 var serviceKey = '';
+
+const WEBSITE_SERVICE_ROOT_ID = '3431e984-d33f-41fb-a4c2-19cad9667f4a';
+
+const selectedServiceKey = computed(() => {
+    const value = selectedService.value;
+    if (!value) return null;
+    if (Array.isArray(value)) return value[0]?.key || null;
+    return Object.keys(value)[0] || null;
+});
+
+const isWebsiteServiceSelected = computed(() => {
+    const key = selectedServiceKey.value;
+    return Boolean(key && websiteServiceKeys.value.has(key));
+});
+
+watch(isWebsiteServiceSelected, (isTarget) => {
+    inventoryNumber.value = '';
+    shortDescriprion.value = isTarget ? 'Сайт СибАДИ' : '';
+});
 
 const formatSelectedService = (key) => {
     if (!key || key.length === 0) return "Выберите сервис...";
@@ -402,6 +448,12 @@ const formatSelectedService = (key) => {
 };
 
 const createCall = async () => {
+    if (!hasDescription.value) {
+        descriptionError.value = 'Заполните краткое описание.';
+        notify('warn', 'Заполните краткое описание');
+        return;
+    }
+
     if (hasUploadingAttachments.value) {
         notify('warn', 'Дождитесь загрузки всех файлов');
         return;
@@ -459,6 +511,9 @@ const handleCreateClick = () => {
 };
 
 watch(whoami, fetchServices);
+watch(description, () => {
+    if (descriptionError.value) descriptionError.value = '';
+});
 watch(visible, (nextVisible) => {
     if (!nextVisible && !isSubmitting.value) {
         resetForm();
@@ -471,6 +526,7 @@ const resetForm = () => {
     shortDescriprion.value = '';
     inventoryNumber.value = '';
     description.value = '';
+    descriptionError.value = '';
     store.selectedPriority = null;
     attachments.value = [];
     serviceKey = '';
@@ -486,6 +542,10 @@ const op = ref();
 const toggle = (event) => {
     op.value.toggle(event);
 }
+
+watch(() => store.selectedPriorityId, () => {
+    op.value?.hide();
+});
 
 const openModal = () => {
     visible.value = true;
@@ -511,8 +571,29 @@ defineExpose({
     font-size: 0.9rem;
     font-weight: 600;
 }
+.required-mark {
+    color: var(--p-red-500);
+}
+.request-form-error {
+    display: block;
+    margin-top: 0.3rem;
+}
 .request-form-actions {
     margin-top: -0.1rem;
+}
+.request-form-note {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    padding: 0.9rem 1rem;
+    border-radius: 14px;
+    border: 1px solid rgba(var(--p-blue-500-rgb), 0.14);
+    background: rgba(var(--p-blue-500-rgb), 0.05);
+}
+.request-form-note p {
+    margin: 0;
+    color: var(--p-grey-1);
+    line-height: 1.5;
 }
 :deep(.create-request-dialog .p-dialog-header) {
     padding: 1rem 1.1rem 0.55rem;

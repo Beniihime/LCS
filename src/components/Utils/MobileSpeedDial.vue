@@ -28,6 +28,7 @@
     <ServicesCatalogModal
         v-model:visible="servicesVisible"
         :items="servicesCatalogItems"
+        :platform-items="platformsCatalogItems"
         :admin-items="adminCatalogItems"
         show-theme-editor
     />
@@ -40,6 +41,7 @@ import { useNotificationStore } from '@/stores/notifications.js';
 import { useResponsiveLayout } from '@/composables/useResponsiveLayout.js';
 import { useAppNavigation } from '@/composables/useAppNavigation.js';
 import ServicesCatalogModal from '@/components/ServicesCatalogModal.vue';
+import { buildLibrarySystemItems } from '@/config/librarySystems.js';
 
 const router = useRouter();
 const route = useRoute();
@@ -47,6 +49,7 @@ const notificationStore = useNotificationStore();
 const { isPhone } = useResponsiveLayout();
 const servicesVisible = ref(false);
 const {
+    hasPermission,
     topItems,
     serviceItems,
     adminItems,
@@ -58,27 +61,122 @@ const {
     showIdoMenu,
     showUmuSiriusMenu,
     showProjectOfficeMenu,
+    hasUmuAccount,
+    hasLibraryAccount,
+    libraryBarcode,
+    userLastName,
 } = useAppNavigation();
 
 const scheduleItem = computed(() => serviceItems.value.find((item) => item.id === 'schedule'));
 const servicesCatalogItems = computed(() => {
-    const items = serviceItems.value.filter((item) => item.id !== 'schedule');
+    const items = serviceItems.value.filter((item) => !['schedule', 'faq', 'umu-sirius', 'project-office'].includes(item.id));
 
     if (showTicketsMenu.value) {
-        items.push({ id: 'tickets', name: 'Справки', icon: 'pi pi-ticket', children: ticketsItems.value });
+        items.push({
+            id: 'student-office',
+            name: 'Студенческий офис',
+            icon: 'pi pi-graduation-cap',
+            description: 'Сервисы студенческого офиса.',
+            children: [
+                {
+                    id: 'tickets',
+                    name: 'Справки',
+                    icon: 'pi pi-ticket',
+                    children: ticketsItems.value,
+                },
+            ],
+        });
     }
 
     if (showIdoMenu.value) {
         items.push({ id: 'ido', name: 'ИДО', icon: 'pi pi-building-columns', children: idoItems.value });
     }
 
-    if (showUmuSiriusMenu.value) {
-        items.push({ id: 'umu-sirius', name: 'УМУ', icon: 'pi pi-briefcase', children: umuSiriusItems.value });
+    const portfolioChildren = [
+        { id: 'electronic-record-book', name: 'Электронная зачётка', icon: 'pi pi-id-card', path: '/electronic-record-book', description: 'Успеваемость, оценки и академические результаты.' },
+        { id: 'my-curriculum', name: 'Мой учебный план', icon: 'pi pi-list-check', path: '/my-curriculum', description: 'Дисциплины, модули и график обучения по программе.' },
+        { id: 'portfolio-works', name: 'Учебные работы', icon: 'pi pi-folder-open', path: '/portfolio/works', description: 'Загрузка и хранение учебных работ по дисциплинам.' },
+        { id: 'my-statistic', name:'Статистика', icon: 'pi pi-chart-line', path: '/portfolio/statistics', description: 'Счета и баланс баллов по направлениям.'},
+    ].filter((child) => {
+        if (child.id === 'electronic-record-book') return hasUmuAccount.value;
+        if (child.id === 'portfolio-works') return hasPermission('Portfolio', 'Read');
+        return true;
+    });
+
+    if (portfolioChildren.length > 0) {
+        items.push({
+            id: 'portfolio',
+            name: 'Портфолио',
+            icon: 'pi pi-briefcase',
+            description: 'Электронная зачетка, достижения и сертификаты в одном месте.',
+            children: portfolioChildren,
+        });
     }
 
+    items.push({
+        id: 'surveys',
+        name: 'Опросы',
+        icon: 'pi pi-clipboard',
+        path: '/surveys',
+        description: 'Опросы и анкетирование сотрудников и студентов.',
+    });
+
+    items.push({
+        id: 'events',
+        name: 'Мероприятия',
+        icon: 'pi pi-calendar-plus',
+        path: '/services/events',
+        description: 'События, встречи и календарь мероприятий.',
+    });
+
+    return items;
+});
+const platformsCatalogItems = computed(() => {
+    const items = [];
+
+    items.push({ id: 'portal', name: 'Портал', badge: 'Платформа', icon: 'pi pi-globe', description: 'Учебный портал СибАДИ', path: 'https://portal.sibadi.org' });
+
+    items.push({ id: 'conferences', name: 'Конференции', badge: 'Платформа', icon: 'pi pi-microphone', description: 'Участие в научных конференциях СибАДИ', path: 'https://conf.sibadi.org/confsibadi/' });
+
     if (showProjectOfficeMenu.value) {
-        items.push({ id: 'project-office', name: 'Проектный офис', icon: 'pi pi-paperclip', children: projectOfficeItems.value });
+        items.push({ id: 'project-office', name: 'Проектный офис', icon: 'pi pi-paperclip', children: projectOfficeItems.value, badge: 'Скоро', disabled: true });
     }
+
+    items.push({ id: 'portal', name: 'Чат-бот MAX', badge: 'Платформа', icon: 'pi pi-globe', description: 'Доступ к сервисам ЛК в мессенджере MAX', path: 'https://max.ru/sibadilk_bot' });
+
+    const oficial_chanels = [
+        { id: 'max-oficial-chanel', name: 'Канал СибАДИ в MAX', badge: 'Платформа', icon: 'pi pi-globe', description: 'Официальный канал Федерального государственного бюджетного образовательного учреждения высшего образования «Сибирский государственный автомобильно-дорожный университет (СибАДИ)»', path: 'https://max.ru/id5502029210_biz' },
+        { id: 'telegram-oficial-chanel', name: 'Канал СибАДИ в Telegram', badge: 'Платформа', icon: 'pi pi-telegram', description: 'Официальный канал Федерального государственного бюджетного образовательного учреждения высшего образования «Сибирский государственный автомобильно-дорожный университет (СибАДИ)»', path: 'https://t.me/sibadilife' },
+        { id: 'vk-oficial-chanel', name: 'Сообщество СибАДИ в ВК', badge: 'Платформа', icon: 'pi pi-globe', description: 'Официальная страница Федерального государственного бюджетного образовательного учреждения высшего образования «Сибирский государственный автомобильно-дорожный университет (СибАДИ)»', path: 'https://vk.ru/sibadilife' },
+        { id: 'rutube-oficial-chanel', name: 'Канал на Рутуб', badge: 'Платформа', icon: 'pi pi-globe', description: 'Официальный канал Сибирского государственного автомобильно-дорожного университета (СибАДИ)', path: 'https://rutube.ru/channel/23787619/' },
+    ];
+
+    items.push({
+        id: 'chanels',
+        name: 'Официальные каналы СибАДИ',
+        badge: 'Платформа',
+        icon: 'pi pi-telegram',
+        description: 'Ссылки на официальные каналы СибАДИ',
+        children: oficial_chanels,
+    });
+    
+    items.push({
+        id: 'libraries',
+        name: 'Библиотечные системы',
+        badge: 'Платформы',
+        icon: 'pi pi-folder',
+        description: 'Электронные библиотеки и образовательные платформы',
+        children: buildLibrarySystemItems({
+            hasAccount: hasLibraryAccount.value,
+            barcode: libraryBarcode.value,
+            surname: userLastName.value,
+        }),
+    });
+
+    if (showUmuSiriusMenu.value) {
+        items.push({ id: 'umu-sirius', name: 'СибАДИ - Управление', icon: 'pi pi-briefcase', children: umuSiriusItems.value, badge: 'Скоро' });
+    }
+
 
     return items;
 });

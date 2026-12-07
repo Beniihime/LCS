@@ -4,6 +4,8 @@ import { usePermissionStore } from '@/stores/permissions.js';
 import { ensureAuthSession, isSessionExpiredFlag, isLocalAuthBypassActive } from "@/utils/TokenService";
 import { ENABLE_PROJECT_OFFICE } from '@/config/features.js';
 import { canAccessNewsManagement, hasNewsPermission } from '@/api/news.js';
+import { canManageSurveys } from '@/utils/surveyPermissions.js';
+import { canAccessBrs } from '@/utils/brsPermissions.js';
 
 const routes = [
     { 
@@ -111,6 +113,16 @@ const routes = [
                 }
             },
             {
+                path: "/brs/settings",
+                component: () => import('@/views/BrsSettingsPage.vue'),
+                name: 'BrsSettings',
+                meta: {
+                    requiresAuth: true,
+                    requiresBrsAccess: true,
+                    title: 'Настройки БРС'
+                }
+            },
+            {
                 path: "/me-permissions",
                 component: () => import('@/views/MePermissionsPage.vue'),
                 name: 'MePermissions',
@@ -198,6 +210,68 @@ const routes = [
                 }
             },
             {
+                path: "/services/events",
+                component: () => import('@/views/EventsPage.vue'),
+                name: 'Events',
+                meta: {
+                    requiresAuth: true,
+                    title: 'Мероприятия'
+                }
+            },
+            {
+                path: "/services/events/create",
+                redirect: { name: 'Events' }
+            },
+            {
+                path: "/services/events/:eventId/edit",
+                component: () => import('@/views/events/EventEditorPage.vue'),
+                name: 'EventEdit',
+                meta: {
+                    requiresAuth: true,
+                    anyPermission: [
+                        { type: 'Events_Event_Manage', action: 'Update' },
+                        { type: 'Events_Event_Admin', action: 'Update' }
+                    ],
+                    title: 'Редактирование мероприятия'
+                }
+            },
+            {
+                path: "/services/events/:eventId/check-in-qr/:code",
+                component: () => import('@/views/events/EventCheckInQrPage.vue'),
+                name: 'EventCheckInQr',
+                meta: {
+                    requiresAuth: true,
+                    title: 'Отметка посещения'
+                }
+            },
+            {
+                path: "/services/events/list/:scope",
+                component: () => import('@/views/events/EventsManageListPage.vue'),
+                name: 'EventList',
+                meta: {
+                    requiresAuth: true,
+                    title: 'Список мероприятий'
+                },
+                beforeEnter: (to) => {
+                    const permissionStore = usePermissionStore();
+                    const scope = to.params.scope;
+
+                    if (scope === 'manual-checkin') {
+                        return permissionStore.hasPermission('Events_Participants_Manage', 'Read')
+                            ? true
+                            : { path: '/noAccess' };
+                    }
+
+                    if (['suggested', 'accepted', 'rejected'].includes(scope)) {
+                        return permissionStore.hasPermission('Events_Event_Admin', 'Read')
+                            ? true
+                            : { path: '/noAccess' };
+                    }
+
+                    return { path: '/noAccess' };
+                }
+            },
+            {
                 path: "/ido/consultations",
                 component: () => import('@/views/IdoConsultationCreatePage.vue'),
                 name: 'IdoConsultations',
@@ -275,6 +349,143 @@ const routes = [
                     title: 'Расписание'
                 }
             },
+            // Electronic record book (Портфолио)
+            {
+                path: "/electronic-record-book",
+                component: () => import('@/views/ElectronicRecordBookPage.vue'),
+                name: 'ElectronicRecordBook',
+                meta: {
+                    requiresAuth: true,
+                    title: 'Электронная зачётка'
+                }
+            },
+            {
+                path: "/my-curriculum",
+                component: () => import('@/views/MyCurriculumPage.vue'),
+                name: 'MyCurriculum',
+                meta: {
+                    requiresAuth: true,
+                    title: 'Учебный план'
+                }
+            },
+            {
+                path: "/portfolio/works",
+                component: () => import('@/views/PortfolioWorksPage.vue'),
+                name: 'PortfolioWorks',
+                meta: {
+                    permission: {
+                        type: 'Portfolio',
+                        action: 'Read'
+                    },
+                    requiresAuth: true,
+                    title: 'Учебные работы'
+                }
+            },
+            {
+                path: "/portfolio/statistics",
+                component: () => import('@/views/PortfolioStatisticsPage.vue'),
+                name: 'PortfolioStatistics',
+                meta: {
+                    requiresAuth: true,
+                    title: 'Статистика'
+                }
+            },
+            {
+                path: "/surveys",
+                component: () => import('@/views/SurveysPage.vue'),
+                name: 'Surveys',
+                meta: {
+                    requiresAuth: true,
+                    title: 'Опросы'
+                }
+            },
+            {
+                path: "/surveys/admin",
+                component: () => import('@/views/surveysAdmin/SurveysAdminLayout.vue'),
+                meta: {
+                    requiresAuth: true,
+                    requiresSurveysManagement: true,
+                    title: 'Управление опросами'
+                },
+                children: [
+                    {
+                        path: '',
+                        redirect: { name: 'SurveysAdminList' }
+                    },
+                    {
+                        path: 'surveys',
+                        name: 'SurveysAdminList',
+                        component: () => import('@/views/surveysAdmin/SurveysAdminListPage.vue'),
+                        meta: {
+                            permission: { type: 'SurveysAdmin', action: 'Read' },
+                            title: 'Опросы'
+                        }
+                    },
+                    {
+                        path: 'surveys/:id',
+                        name: 'SurveysAdminDetails',
+                        component: () => import('@/views/surveysAdmin/SurveyAdminDetailsPage.vue'),
+                        meta: {
+                            permission: { type: 'SurveysAdmin', action: 'Read' },
+                            title: 'Опрос'
+                        }
+                    },
+                    {
+                        path: 'templates',
+                        name: 'SurveysAdminTemplates',
+                        component: () => import('@/views/surveysAdmin/SurveysAdminTemplatesPage.vue'),
+                        meta: {
+                            permission: { type: 'SurveysTemplates', action: 'Read' },
+                            title: 'Шаблоны опросов'
+                        }
+                    },
+                    {
+                        path: 'series',
+                        name: 'SurveysAdminSeries',
+                        component: () => import('@/views/surveysAdmin/SurveysAdminSeriesPage.vue'),
+                        meta: {
+                            permission: { type: 'SurveysTemplates', action: 'Read' },
+                            title: 'Серии опросов'
+                        }
+                    },
+                    {
+                        path: 'fields',
+                        name: 'SurveysAdminFields',
+                        component: () => import('@/views/surveysAdmin/SurveysAdminFieldsPage.vue'),
+                        meta: {
+                            permission: { type: 'SurveysAudience', action: 'Read' },
+                            title: 'Реестр полей'
+                        }
+                    },
+                    {
+                        path: 'presets',
+                        name: 'SurveysAdminPresets',
+                        component: () => import('@/views/surveysAdmin/SurveysAdminPresetsPage.vue'),
+                        meta: {
+                            permission: { type: 'SurveysAudience', action: 'Read' },
+                            title: 'Пресеты аудитории'
+                        }
+                    },
+                    {
+                        path: 'results',
+                        name: 'SurveysAdminResults',
+                        component: () => import('@/views/surveysAdmin/SurveysAdminResultsPage.vue'),
+                        meta: {
+                            permission: { type: 'SurveysResults', action: 'Read' },
+                            title: 'Результаты опросов'
+                        }
+                    }
+                ]
+            },
+            {
+                path: "/surveys/:surveyId",
+                component: () => import('@/views/SurveysPage.vue'),
+                name: 'SurveyPassingModal',
+                meta: {
+                    requiresAuth: true,
+                    title: 'Прохождение опроса'
+                }
+            },
             {
                 path: "/faq",
                 component: () => import('@/views/FaqPage.vue'),
@@ -297,6 +508,15 @@ const routes = [
                 name: 'FaqArticle',
                 meta: {
                     title: 'Статья'
+                }
+            },
+            {
+                path: "/news",
+                component: () => import('@/views/news/NewsPage.vue'),
+                name: 'News',
+                meta: {
+                    requiresAuth: true,
+                    title: 'Новости'
                 }
             },
             {
@@ -409,7 +629,7 @@ router.beforeEach(async (to, from) => {
         title = 'Загрузка...';
     }
 
-    document.title = `${title} - LCS`;
+    document.title = `${title} - ЛКС`;
 
     const permissionStore = usePermissionStore();
     const requiresAuthRoute = to.matched.some(record => record.meta.requiresAuth);
@@ -452,13 +672,30 @@ router.beforeEach(async (to, from) => {
         }
     }
 
+    if (to.meta.requiresSurveysManagement && !canManageSurveys(permissionStore)) {
+        return { path: '/noAccess' };
+    }
+
+    if (to.meta.requiresBrsAccess && !canAccessBrs(permissionStore)) {
+        return { path: '/noAccess' };
+    }
+
     // Проверка полномочий, если маршрут требует их
     if (to.meta.permission) {
         const { type, action } = to.meta.permission;
         if (permissionStore.hasPermission(type, action)) {
-            return true;  // Продолжаем маршрут
+            return true;  // Проходим дальше
         } else {
-            return { path: '/noAccess' };  // Если полномочий нет, перенаправляем на страницу "Нет доступа"
+            return { path: '/noAccess' };  // Если доступа нет, перенаправляем на страницу "Нет доступа"
+        }
+    }
+
+    if (Array.isArray(to.meta.anyPermission)) {
+        const allowed = to.meta.anyPermission.some(({ type, action }) => (
+            permissionStore.hasPermission(type, action)
+        ));
+        if (!allowed) {
+            return { path: '/noAccess' };
         }
     }
 

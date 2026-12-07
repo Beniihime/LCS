@@ -1,7 +1,6 @@
 <template>
-    <ConfirmDialog></ConfirmDialog>
-    <div 
-        class="sidebar-container" 
+    <div
+        class="sidebar-container"
         :class="[
             ['season-' + currentSeason, 'bg-image-' + currentSeason],
             { 'sidebar-mobile': isMobileMode },
@@ -200,6 +199,8 @@
 
                 <AccentColorEditor :isSideBarCollapse="collapsed" />
 
+                <ThemeSwitcher :isSideBarCollapse="collapsed" />
+
                 <router-link 
                     class="profile" 
                     :to="profileLink"
@@ -241,6 +242,7 @@
     <ServicesCatalogModal
         :visible="servicesModalVisible"
         :items="servicesCatalogItems"
+        :platform-items="platformsCatalogItems"
         :admin-items="adminCatalogItems"
         @update:visible="onServicesModalVisibilityChange"
     />
@@ -258,6 +260,7 @@ import { usePermissionStore } from '@/stores/permissions.js';
 import { disconnectNotificationsHub } from '@/utils/notificationHub.js';
 
 import AccentColorEditor from './Utils/AccentColorEditor.vue';
+import ThemeSwitcher from './Utils/ThemeSwitcher.vue';
 import ServicesCatalogModal from './ServicesCatalogModal.vue';
 
 import { useConfirm } from "primevue/useconfirm";
@@ -269,6 +272,7 @@ import { getCurrentUser, resetCurrentUserCache } from '@/utils/currentUser.js';
 import { runLogoutClipTransition } from '@/composables/logoutTransition';
 import { useResponsiveLayout } from '@/composables/useResponsiveLayout.js';
 import { useAppNavigation } from '@/composables/useAppNavigation.js';
+import { buildLibrarySystemItems } from '@/config/librarySystems.js';
 
 // Импортируем утилиты для сезонов
 import { 
@@ -289,7 +293,7 @@ const props = defineProps({
     }
 });
 
-const emit = defineEmits(['overlay-open', 'overlay-close', 'request-expand']);
+const emit = defineEmits(['overlay-open', 'overlay-close', 'request-expand', 'notifications-panel-open', 'notifications-panel-close']);
 
 const confirm = useConfirm();
 const toast = useToast();
@@ -342,6 +346,10 @@ const {
     showIdoMenu,
     showUmuSiriusMenu,
     showProjectOfficeMenu,
+    hasUmuAccount,
+    hasLibraryAccount,
+    libraryBarcode,
+    userLastName,
 } = useAppNavigation();
 
 // Вычисляемые свойства для сезона
@@ -365,28 +373,130 @@ const directMenuItems = computed(() => [
 ]);
 const servicesCatalogItems = computed(() => {
     const items = serviceItems.value
-        .filter((item) => !['schedule', 'faq'].includes(item.id));
+        .filter((item) => !['schedule', 'faq', 'umu-sirius', 'project-office'].includes(item.id));
+
+    items.push({
+        id: 'events',
+        name: 'Мероприятия',
+        icon: 'pi pi-calendar-plus',
+        path: '/services/events',
+        description: 'События, встречи и календарь мероприятий.',
+    });
 
     if (showTicketsMenu.value) {
-        items.push({ id: 'tickets', name: 'Справки', icon: 'pi pi-ticket', children: visibleTicketsMenuItems.value });
+        items.push({
+            id: 'student-office',
+            name: 'Студенческий офис',
+            icon: 'pi pi-graduation-cap',
+            description: 'Сервисы студенческого офиса.',
+            children: [
+                {
+                    id: 'tickets',
+                    name: 'Справки',
+                    icon: 'pi pi-ticket',
+                    children: visibleTicketsMenuItems.value,
+                },
+            ],
+        });
     }
 
     if (showIdoMenu.value) {
         items.push({ id: 'ido', name: 'ИДО', icon: 'pi pi-building-columns', children: visibleIdoMenuItems.value });
     }
 
-    if (showUmuSiriusMenu.value) {
-        items.push({ id: 'umu-sirius', name: 'УМУ', icon: 'pi pi-briefcase', children: visibleUmuSiriusMenuItems.value });
+    const portfolioChildren = [
+        { id: 'electronic-record-book', name: 'Электронная зачётка', icon: 'pi pi-id-card', path: '/electronic-record-book', description: 'Успеваемость, оценки и академические результаты.' },
+        { id: 'my-curriculum', name: 'Мой учебный план', icon: 'pi pi-list-check', path: '/my-curriculum', description: 'Дисциплины, модули и график обучения по программе.' },
+        { id: 'portfolio-works', name: 'Учебные работы', icon: 'pi pi-folder-open', path: '/portfolio/works', description: 'Загрузка и хранение учебных работ по дисциплинам.' },
+        { id: 'my-statistic', name:'Статистика', icon: 'pi pi-chart-line', path: '/portfolio/statistics', description: 'Счета и баланс баллов по направлениям.'},
+    ].filter((child) => {
+        if (child.id === 'electronic-record-book') return hasUmuAccount.value;
+        if (child.id === 'portfolio-works') return hasPermission('Portfolio', 'Read');
+        return true;
+    });
+
+    if (portfolioChildren.length > 0) {
+        items.push({
+            id: 'portfolio',
+            name: 'Портфолио',
+            icon: 'pi pi-briefcase',
+            description: 'Электронная зачетка, достижения и сертификаты в одном месте.',
+            children: portfolioChildren,
+        });
     }
 
-    if (showProjectOfficeMenu.value) {
-        items.push({ id: 'project-office', name: 'Проектный офис', icon: 'pi pi-paperclip', children: visibleProjectOfficeMenuItems.value });
-    }
+    items.push({
+        id: 'surveys',
+        name: 'Опросы',
+        icon: 'pi pi-clipboard',
+        path: '/surveys',
+        description: 'Опросы и анкетирование сотрудников и студентов.',
+    });
+
+    items.push({
+        id: 'news',
+        name: 'Новости',
+        icon: 'pi pi-megaphone',
+        path: '/news',
+        description: 'Новостная лента, теги, реакции и закладки.',
+    });
 
     return items;
 });
+
+const platformsCatalogItems = computed(() => {
+    const items = [];
+
+    items.push({ id: 'portal', name: 'Портал', badge: 'Платформа', icon: 'pi pi-globe', description: 'Учебный портал СибАДИ', path: 'https://portal.sibadi.org' });
+
+    items.push({ id: 'conferences', name: 'Конференции', badge: 'Платформа', icon: 'pi pi-microphone', description: 'Участие в научных конференциях СибАДИ', path: 'https://conf.sibadi.org/confsibadi/' });
+
+    if (showProjectOfficeMenu.value) {
+        items.push({ id: 'project-office', name: 'Проектный офис', icon: 'pi pi-paperclip', children: visibleProjectOfficeMenuItems.value, badge: 'Скоро', disabled: true });
+    }
+
+    items.push({ id: 'portal', name: 'Чат-бот MAX', badge: 'Платформа', icon: 'pi pi-globe', description: 'Доступ к сервисам ЛК в мессенджере MAX', path: 'https://max.ru/sibadilk_bot' });
+
+    const oficial_chanels = [
+        { id: 'max-oficial-chanel', name: 'Канал СибАДИ в MAX', badge: 'Платформа', icon: 'pi pi-globe', description: 'Официальный канал Федерального государственного бюджетного образовательного учреждения высшего образования «Сибирский государственный автомобильно-дорожный университет (СибАДИ)»', path: 'https://max.ru/id5502029210_biz' },
+        { id: 'telegram-oficial-chanel', name: 'Канал СибАДИ в Telegram', badge: 'Платформа', icon: 'pi pi-telegram', description: 'Официальный канал Федерального государственного бюджетного образовательного учреждения высшего образования «Сибирский государственный автомобильно-дорожный университет (СибАДИ)»', path: 'https://t.me/sibadilife' },
+        { id: 'vk-oficial-chanel', name: 'Сообщество СибАДИ в ВК', badge: 'Платформа', icon: 'pi pi-globe', description: 'Официальная страница Федерального государственного бюджетного образовательного учреждения высшего образования «Сибирский государственный автомобильно-дорожный университет (СибАДИ)»', path: 'https://vk.ru/sibadilife' },
+        { id: 'rutube-oficial-chanel', name: 'Канал на Рутуб', badge: 'Платформа', icon: 'pi pi-globe', description: 'Официальный канал Сибирского государственного автомобильно-дорожного университета (СибАДИ)', path: 'https://rutube.ru/channel/23787619/' },
+    ];
+
+    items.push({
+        id: 'chanels',
+        name: 'Официальные каналы СибАДИ',
+        badge: 'Платформа',
+        icon: 'pi pi-telegram',
+        description: 'Ссылки на официальные каналы СибАДИ',
+        children: oficial_chanels,
+    });
+
+    items.push({
+        id: 'libraries',
+        name: 'Библиотечные системы',
+        badge: 'Платформа',
+        icon: 'pi pi-folder',
+        description: 'Электронные библиотеки и образовательные платформы',
+        children: buildLibrarySystemItems({
+            hasAccount: hasLibraryAccount.value,
+            barcode: libraryBarcode.value,
+            surname: userLastName.value,
+        }),
+    });
+
+    if (showUmuSiriusMenu.value) {
+        items.push({ id: 'umu-sirius', name: 'СибАДИ - Управление', icon: 'pi pi-briefcase', children: visibleUmuSiriusMenuItems.value, badge: 'Скоро' });
+    }
+
+
+    return items;
+});
+
 const showServicesMenu = computed(() => (
     servicesCatalogItems.value.length > 0
+    || platformsCatalogItems.value.length > 0
     || adminItems.value.length > 0
     || hasPermission('InfraManager', 'Read')
 ));
@@ -498,12 +608,14 @@ const toggleNotificationsPopover = (event) => {
 
 const handleNotificationsPopoverShow = async () => {
     notificationsPopoverVisible.value = true;
+    emit('notifications-panel-open');
     await nextTick();
     positionNotificationsPopover();
 };
 
 const handleNotificationsPopoverHide = () => {
     notificationsPopoverVisible.value = false;
+    emit('notifications-panel-close');
 };
 
 const handleNotificationNavigate = () => {
