@@ -40,18 +40,31 @@
                         <div class="ido-public-requisites-head">
                             <div class="ido-public-requisites-heading">
                                 <span class="ido-public-requisites-badge">Реквизиты</span>
-                                <div class="ido-public-requisites-title">Оплата по QR</div>
                             </div>
-                            <span class="ido-public-requisites-caption">Быстрый доступ к данным для оплаты</span>
                         </div>
                         <div class="ido-public-requisites-body">
                             <div class="ido-public-qr-box" aria-hidden="true">
-                                <img src="@/assets/qr.png" alt="">
+                                <QrcodeVue
+                                    class="ido-public-qr-code"
+                                    :value="PAYMENT_QR_VALUE"
+                                    :size="220"
+                                    :margin="2"
+                                    radius="0.5"
+                                    level="M"
+                                    render-as="svg"
+                                    background="none"
+                                    foreground="currentColor"
+                                    gradient
+                                    gradient-start-color="currentColor"
+                                    gradient-end-color="var(--p-primary-color)"
+                                />
                             </div>
                             <div class="ido-public-inn-box">
                                 <span class="ido-public-inn-label">ИНН</span>
-                                <strong class="ido-public-inn-value">5502029210</strong>
-                                <span class="ido-public-inn-note">Используйте этот реквизит при оплате или сверке данных.</span>
+                                <strong class="ido-public-inn-value" aria-label="ИНН 5502029210">
+                                    <span v-for="(digit, index) in INN_VALUE" :key="index">{{ digit }}</span>
+                                </strong>
+                                <span class="ido-public-inn-note">Используйте этот реквизит при оплате</span>
                             </div>
                         </div>
                     </div>
@@ -66,9 +79,13 @@
 </template>
 
 <script setup>
+import QrcodeVue from 'qrcode.vue';
+
 import IdoConsultationForm from '@/components/Ido/IdoConsultationForm.vue';
 import { isAuthenticated } from '@/utils/auth.js';
 
+const PAYMENT_QR_VALUE = 'ST00012|NAME=УФК ПО ОМСКОЙ ОБЛАСТИ (ФГБОУ ВО "СибАДИ" Л/СЧ 20526У33740)|PERSONALACC=03214643000000015200|BANKNAME=ОТДЕЛЕНИЕ ОМСК БАНКА РОССИИ//УФК по Омской области г Омск|BIC=015209001|CORRESPACC=40102810245370000044|PAYEEINN=5502029210|KPP=550101001|CBC=00000000000000000130|ОКТМО=52701000|CATEGORY=1';
+const INN_VALUE = '5502029210';
 const isUserAuthenticated = isAuthenticated();
 </script>
 
@@ -78,12 +95,36 @@ const isUserAuthenticated = isAuthenticated();
 }
 
 .ido-create-page-public {
+    --ido-surface: rgba(255, 255, 255, 0.88);
+    --ido-surface-solid: #ffffff;
+    --ido-surface-soft: rgba(255, 255, 255, 0.82);
+    --ido-surface-strong: rgba(255, 255, 255, 0.96);
+    --ido-text: #0f172a;
+    --ido-text-soft: #334155;
+    --ido-text-muted: #64748b;
+    --ido-text-list: #475569;
+    --ido-highlight: rgba(255, 255, 255, 0.86);
+    --ido-shadow: rgba(15, 23, 42, 0.08);
+    --ido-shadow-soft: rgba(15, 23, 42, 0.04);
+    --ido-shadow-strong: rgba(15, 23, 42, 0.09);
+
     min-height: 100%;
     padding: 2rem 1.25rem 2.5rem;
-    background:
-        radial-gradient(circle at top left, rgba(var(--p-primary-500-rgb), 0.12), transparent 28%),
-        radial-gradient(circle at top right, rgba(var(--p-primary-500-rgb), 0.08), transparent 24%),
-        linear-gradient(180deg, color-mix(in srgb, var(--p-primary-500) 3%, white), #ffffff 34%);
+}
+
+.p-dark .ido-create-page-public {
+    --ido-surface: rgba(44, 44, 46, 0.88);
+    --ido-surface-solid: #2c2c2e;
+    --ido-surface-soft: rgba(58, 58, 60, 0.82);
+    --ido-surface-strong: rgba(58, 58, 60, 0.96);
+    --ido-text: #ffffff;
+    --ido-text-soft: #d1d5db;
+    --ido-text-muted: #9ca3af;
+    --ido-text-list: #c7c7cc;
+    --ido-highlight: rgba(255, 255, 255, 0.08);
+    --ido-shadow: rgba(0, 0, 0, 0.35);
+    --ido-shadow-soft: rgba(0, 0, 0, 0.25);
+    --ido-shadow-strong: rgba(0, 0, 0, 0.45);
 }
 
 .ido-public-hero {
@@ -99,8 +140,8 @@ const isUserAuthenticated = isAuthenticated();
 .ido-public-card {
     border-radius: 28px;
     border: 1px solid rgba(var(--p-primary-500-rgb), 0.14);
-    background: rgba(255, 255, 255, 0.88);
-    box-shadow: 0 18px 44px rgba(15, 23, 42, 0.08);
+    background: var(--ido-surface);
+    box-shadow: 0 18px 44px var(--ido-shadow);
     backdrop-filter: blur(12px);
 }
 
@@ -155,7 +196,7 @@ const isUserAuthenticated = isAuthenticated();
     font-size: clamp(2rem, 3vw, 3rem);
     line-height: 1.05;
     letter-spacing: -0.04em;
-    color: #0f172a;
+    color: var(--ido-text);
 }
 
 .ido-public-description {
@@ -165,22 +206,21 @@ const isUserAuthenticated = isAuthenticated();
     max-width: 58ch;
     font-size: 1.03rem;
     line-height: 1.7;
-    color: #334155;
+    color: var(--ido-text-soft);
 }
 
 .ido-public-inline-card {
     position: relative;
     z-index: 1;
-    margin-top: 1.35rem;
     padding: 1.15rem 1.2rem;
     border-radius: 24px;
     border: 1px solid rgba(var(--p-primary-500-rgb), 0.14);
     background:
-        linear-gradient(145deg, rgba(var(--p-primary-500-rgb), 0.1), rgba(255, 255, 255, 0.9)),
-        #ffffff;
+        linear-gradient(145deg, rgba(var(--p-primary-500-rgb), 0.1), var(--ido-surface-solid)),
+        var(--ido-surface-solid);
     box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.86),
-        0 12px 26px rgba(15, 23, 42, 0.05);
+        inset 0 1px 0 var(--ido-highlight),
+        0 12px 26px var(--ido-shadow-soft);
 }
 
 .ido-public-points {
@@ -200,11 +240,11 @@ const isUserAuthenticated = isAuthenticated();
     border-radius: 20px;
     border: 1px solid rgba(var(--p-primary-500-rgb), 0.08);
     background:
-        linear-gradient(180deg, rgba(255, 255, 255, 0.92), rgba(var(--p-primary-500-rgb), 0.05)),
-        #ffffff;
-    color: #1e293b;
+        linear-gradient(180deg, var(--ido-surface-solid), rgba(var(--p-primary-500-rgb), 0.05)),
+        var(--ido-surface-solid);
+    color: var(--ido-text-soft);
     font-weight: 600;
-    box-shadow: 0 10px 22px rgba(15, 23, 42, 0.04);
+    box-shadow: 0 10px 22px var(--ido-shadow-soft);
 }
 
 .ido-public-point .pi {
@@ -221,18 +261,19 @@ const isUserAuthenticated = isAuthenticated();
     padding: 1.5rem;
     display: flex;
     flex-direction: column;
+    gap: 1rem;
 }
 
 .ido-public-card-title {
     font-size: 1rem;
     font-weight: 700;
-    color: #0f172a;
+    color: var(--ido-text);
 }
 
 .ido-public-list {
     margin: 1rem 0 0;
     padding-left: 1.2rem;
-    color: #475569;
+    color: var(--ido-text-list);
     line-height: 1.8;
 }
 
@@ -242,11 +283,11 @@ const isUserAuthenticated = isAuthenticated();
     border-radius: 22px;
     border: 1px solid rgba(var(--p-primary-500-rgb), 0.14);
     background:
-        linear-gradient(160deg, rgba(var(--p-primary-500-rgb), 0.16), rgba(255, 255, 255, 0.96) 42%, rgba(var(--p-primary-500-rgb), 0.05)),
-        #ffffff;
+        linear-gradient(160deg, rgba(var(--p-primary-500-rgb), 0.16), var(--ido-surface-strong) 42%, rgba(var(--p-primary-500-rgb), 0.05)),
+        var(--ido-surface-solid);
     box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.78),
-        0 18px 36px rgba(15, 23, 42, 0.08);
+        inset 0 1px 0 var(--ido-highlight),
+        0 18px 36px var(--ido-shadow);
     width: 100%;
     overflow: hidden;
 }
@@ -297,7 +338,7 @@ const isUserAuthenticated = isAuthenticated();
     padding: 0.2rem 0.7rem;
     border-radius: 999px;
     background: rgba(var(--p-primary-500-rgb), 0.12);
-    color: #0f172a;
+    color: var(--ido-text);
     font-size: 0.78rem;
     font-weight: 700;
     letter-spacing: 0.04em;
@@ -305,7 +346,7 @@ const isUserAuthenticated = isAuthenticated();
 }
 
 .ido-public-requisites-title {
-    color: #0f172a;
+    color: var(--ido-text);
     font-size: 1.15rem;
     font-weight: 800;
     letter-spacing: -0.02em;
@@ -313,7 +354,7 @@ const isUserAuthenticated = isAuthenticated();
 
 .ido-public-requisites-caption {
     max-width: 18ch;
-    color: #64748b;
+    color: var(--ido-text-muted);
     font-size: 0.84rem;
     line-height: 1.45;
     text-align: right;
@@ -323,44 +364,35 @@ const isUserAuthenticated = isAuthenticated();
     position: relative;
     z-index: 1;
     display: grid;
-    grid-template-columns: 132px minmax(0, 1fr);
-    gap: 1rem;
+    grid-template-columns: 1fr;
+    justify-items: center;
+    gap: 1.25rem;
     margin-top: 1.15rem;
-    align-items: center;
 }
 
 .ido-public-qr-box {
     position: relative;
+    width: min(100%, 220px);
     aspect-ratio: 1;
-    padding: 0.55rem;
-    border-radius: 24px;
-    border: 1px solid rgba(var(--p-primary-500-rgb), 0.16);
-    background:
-        linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(var(--p-primary-500-rgb), 0.05)),
-        #ffffff;
-    box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.8),
-        0 12px 28px rgba(15, 23, 42, 0.08);
-    overflow: hidden;
 }
 
-.ido-public-qr-box img {
+.ido-public-qr-code {
     display: block;
     width: 100%;
     height: 100%;
-    object-fit: contain;
-    background: #ffffff;
+    color: var(--ido-text);
 }
 
 .ido-public-inn-box {
     display: flex;
     flex-direction: column;
     gap: 0.5rem;
+    width: 100%;
     min-width: 0;
 }
 
 .ido-public-inn-label {
-    color: #64748b;
+    color: var(--ido-text-muted);
     font-size: 0.8rem;
     font-weight: 700;
     letter-spacing: 0.06em;
@@ -368,21 +400,26 @@ const isUserAuthenticated = isAuthenticated();
 }
 
 .ido-public-inn-value {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0;
+    color: var(--ido-text);
+    font-size: 1.45rem;
+    font-weight: 700;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+}
+
+.ido-public-inn-value span {
     display: inline-flex;
     align-items: center;
-    min-height: 52px;
-    padding: 0.9rem 1rem;
-    border-radius: 18px;
-    border: 1px solid rgba(var(--p-primary-500-rgb), 0.16);
-    background: rgba(255, 255, 255, 0.82);
-    color: #0f172a;
-    font-size: 1.05rem;
-    letter-spacing: 0.08em;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    justify-content: center;
+    min-width: 1.05ch;
 }
 
 .ido-public-inn-note {
-    color: #64748b;
+    color: var(--ido-text-muted);
     font-size: 0.88rem;
     line-height: 1.5;
 }
@@ -396,8 +433,8 @@ const isUserAuthenticated = isAuthenticated();
     margin: 0 auto;
     border-radius: 32px;
     border: 1px solid rgba(var(--p-primary-500-rgb), 0.12);
-    background: rgba(255, 255, 255, 0.84);
-    box-shadow: 0 22px 60px rgba(15, 23, 42, 0.09);
+    background: var(--ido-surface-soft);
+    box-shadow: 0 22px 60px var(--ido-shadow-strong);
     backdrop-filter: blur(12px);
     overflow: hidden;
 }
@@ -431,7 +468,8 @@ const isUserAuthenticated = isAuthenticated();
     }
 
     .ido-public-qr-box {
-        max-width: 180px;
+        max-width: 240px;
+        margin: 0 auto;
     }
 
     .ido-form-shell-public {
