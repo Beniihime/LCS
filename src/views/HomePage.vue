@@ -1,9 +1,9 @@
 <template>
   <div class="layout" :class="{ 'layout-phone': isPhone }">
-    <MobileSpeedDial v-if="authenticated" />
+    <MobileSpeedDial v-if="authenticated || guest" :guest="guest" />
 
     <aside
-      v-if="authenticated && !isPhone"
+      v-if="(authenticated || guest) && !isPhone"
       class="sidebar sidebar-collapsed"
       :class="{ 'sidebar-hovered': isSidebarOpen, 'sidebar-editing': dashboardEditingOnOverview }"
       @mouseenter="handleSidebarMouseEnter"
@@ -16,6 +16,7 @@
         <SideBar
           v-else
           :collapsed="!isSidebarOpen"
+          :guest="guest"
           class="position-relative"
           @overlay-open="lockSidebarForOverlay"
           @overlay-close="lockSidebarForOverlay"
@@ -26,8 +27,8 @@
       </div>
     </aside>
 
-    <main class="content" :class="{ 'content-phone': authenticated && isPhone }">
-      <header v-if="authenticated && isPhone" class="mobile-topbar">
+    <main class="content" :class="{ 'content-phone': (authenticated || guest) && isPhone }">
+      <header v-if="(authenticated || guest) && isPhone" class="mobile-topbar">
         <div class="mobile-topbar-mark" aria-hidden="true">Л</div>
         <div class="mobile-topbar-copy">
           <div class="mobile-topbar-kicker">ЛКС</div>
@@ -47,7 +48,7 @@ import { useToast } from 'primevue/usetoast';
 import SideBar from '@/components/SideBar.vue';
 import MobileSpeedDial from '@/components/Utils/MobileSpeedDial.vue';
 import WidgetPalette from '@/components/DashboardWidgets/WidgetPalette.vue';
-import { isAuthenticated, isLocalAuthBypass } from '@/utils/auth';
+import { isAuthenticated, isGuestMode, isLocalAuthBypass } from '@/utils/auth';
 import { useRoute } from 'vue-router';
 import { useNotificationStore } from '@/stores/notifications.js';
 import { getUnreadNotifications, normalizeNotification } from '@/api/notifications.js';
@@ -63,6 +64,7 @@ const notificationStore = useNotificationStore();
 const dashboardStore = useDashboardStore();
 const { isPhone } = useResponsiveLayout();
 const authenticated = computed(() => isAuthenticated());
+const guest = computed(() => !authenticated.value && isGuestMode());
 const currentPageTitle = computed(() => route.meta?.title || 'Личный кабинет');
 const dashboardEditingOnOverview = computed(() => dashboardStore.editing && route.path === '/overview');
 let notificationsBootstrapPromise = null;

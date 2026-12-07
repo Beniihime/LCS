@@ -21,6 +21,13 @@
                                 :loading="ssoLoading"
                             />
                             <Button
+                                class="guest-button"
+                                icon="pi pi-user"
+                                :label="guestMode ? 'Продолжить как гость' : 'Войти как гость'"
+                                outlined
+                                @click="continueAsGuest"
+                            />
+                            <Button
                                 class="guide-button"
                                 icon="pi pi-question-circle"
                                 label="Как войти в систему?"
@@ -101,6 +108,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useToast } from 'primevue/usetoast';
 import { useRouter } from 'vue-router';
 import { saveAuthData, startTokenWorker } from '@/utils/TokenService';
+import { enableGuestMode, isGuestMode } from '@/utils/auth.js';
 import axiosInstance from '@/utils/axios.js';
 import { playSplashAndNavigate } from '@/composables/splashTransition';
 import ThemeSwitcher from '@/components/Utils/ThemeSwitcher.vue';
@@ -116,6 +124,12 @@ const toast = useToast();
 const router = useRouter();
 
 const ssoLoading = ref(false);
+const guestMode = computed(() => isGuestMode());
+
+const continueAsGuest = () => {
+    enableGuestMode();
+    router.push('/schedule');
+};
 
 const slides = [
     { id: 'slide-1', image: slide1 },
@@ -453,6 +467,23 @@ onBeforeUnmount(() => {
 .sso-button:hover {
     background: var(--p-blue-400) !important;
     color: #fff !important;
+}
+
+.guest-button {
+    width: 100%;
+    min-height: 48px;
+    border-radius: 16px;
+    font-size: 1rem;
+    font-weight: 650;
+    color: var(--p-text-color);
+    border-color: color-mix(in srgb, var(--p-text-color) 18%, transparent);
+    background: transparent;
+}
+
+.guest-button:hover {
+    border-color: var(--p-blue-400) !important;
+    color: var(--p-blue-400) !important;
+    background: color-mix(in srgb, var(--p-blue-400) 8%, transparent) !important;
 }
 
 .guide-button {

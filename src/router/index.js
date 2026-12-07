@@ -276,7 +276,7 @@ const routes = [
                 component: () => import('@/views/IdoConsultationCreatePage.vue'),
                 name: 'IdoConsultations',
                 meta: {
-                    requiresAuth: true,
+                    public: true,
                     title: 'Подать заявку'
                 }
             },
@@ -346,6 +346,7 @@ const routes = [
                 component: () => import('@/views/SchedulePage.vue'),
                 name: 'Schedule',
                 meta: {
+                    public: true,
                     title: 'Расписание'
                 }
             },
@@ -632,7 +633,8 @@ router.beforeEach(async (to, from) => {
     document.title = `${title} - ЛКС`;
 
     const permissionStore = usePermissionStore();
-    const requiresAuthRoute = to.matched.some(record => record.meta.requiresAuth);
+    const isPublicRoute = to.matched.some(record => record.meta.public);
+    const requiresAuthRoute = !isPublicRoute && to.matched.some(record => record.meta.requiresAuth);
 
     if (isLocalAuthBypassActive()) {
         return true;
@@ -713,7 +715,7 @@ router.beforeEach(async (to, from) => {
 });
 
 router.afterEach((to) => {
-    if (to.meta.requiresAuth) {
+    if (to.meta.requiresAuth && !to.meta.public) {
         if (!isAuthenticated()) {
             if (window) {
                 window.history.replaceState(null, '', window.location.href);

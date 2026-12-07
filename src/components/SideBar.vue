@@ -21,7 +21,7 @@
                 </div>
 
                 <div class="d-flex align-items-center justify-content-center logo-wrapper">
-                    <router-link to="/overview" class="logoLCS">
+                    <router-link :to="homeLink" class="logoLCS">
                         <Lcs />
                     </router-link>
                 </div>
@@ -85,7 +85,7 @@
 
                 <template v-else>
                 <div class="menu menu-primary">
-                    <template v-for="item in topItems" :key="item.id">
+                    <template v-for="item in primaryMenuItems" :key="item.id">
                         <button
                             v-if="item.id === 'notifications'"
                             type="button"
@@ -139,9 +139,9 @@
                     </Popover>
                 </div>
 
-                <div class="sidebar-nav-divider" aria-hidden="true"></div>
+                <div v-if="!guest" class="sidebar-nav-divider" aria-hidden="true"></div>
     
-                <div class="menu" :class="{ 'mb-4': collapsed }">
+                <div v-if="!guest" class="menu" :class="{ 'mb-4': collapsed }">
                     <button
                         v-if="showServicesMenu"
                         type="button"
@@ -201,41 +201,56 @@
 
                 <ThemeSwitcher :isSideBarCollapse="collapsed" />
 
-                <router-link 
-                    class="profile" 
-                    :to="profileLink"
-                    v-tooltip.right="collapsed ? 'Профиль' : ''"
-                >
-                    <div class="profile-content">
-                        <div class="avatar-wrapper">
-                            <Avatar 
-                                :label="initials" 
-                                size="xlarge" 
-                                shape="circle" 
-                                class="initials-circle"
-                            />
-                        </div>
-                        <div class="profile-info">
-                            <div class="middle">
-                                <div class="name">{{ fullName }}</div>
-                                <div class="email">
-                                    {{ email }}
+                <template v-if="!guest">
+                    <router-link 
+                        class="profile" 
+                        :to="profileLink"
+                        v-tooltip.right="collapsed ? 'Профиль' : ''"
+                    >
+                        <div class="profile-content">
+                            <div class="avatar-wrapper">
+                                <Avatar 
+                                    :label="initials" 
+                                    size="xlarge" 
+                                    shape="circle" 
+                                    class="initials-circle"
+                                />
+                            </div>
+                            <div class="profile-info">
+                                <div class="middle">
+                                    <div class="name">{{ fullName }}</div>
+                                    <div class="email">
+                                        {{ email }}
+                                    </div>
                                 </div>
                             </div>
                         </div>
-                    </div>
-                </router-link>
+                    </router-link>
 
-                <div class="row">
-                    <div class="col">
-                        <button @click="confirmLogout()" class="logout-button" v-tooltip.right="collapsed ? 'Выйти' : ''">
-                            <div class="logout-content" :class="{ 'collapsed': collapsed }">
-                                <i class="pi pi-sign-out"></i>
-                                <p class="logout-text">Выйти из аккаунта</p>
-                            </div>
-                        </button>
+                    <div class="row">
+                        <div class="col">
+                            <button @click="confirmLogout()" class="logout-button" v-tooltip.right="collapsed ? 'Выйти' : ''">
+                                <div class="logout-content" :class="{ 'collapsed': collapsed }">
+                                    <i class="pi pi-sign-out"></i>
+                                    <p class="logout-text">Выйти из аккаунта</p>
+                                </div>
+                            </button>
+                        </div>
                     </div>
-                </div>
+                </template>
+
+                <button
+                    v-else
+                    type="button"
+                    class="logout-button guest-login-button"
+                    v-tooltip.right="collapsed ? 'Войти в ЛКС' : ''"
+                    @click="router.push('/auth')"
+                >
+                    <div class="logout-content" :class="{ 'collapsed': collapsed }">
+                        <i class="pi pi-sign-in"></i>
+                        <p class="logout-text">Войти в ЛКС</p>
+                    </div>
+                </button>
             </div>
         </div>
     </div>
@@ -274,6 +289,8 @@ import { runLogoutClipTransition } from '@/composables/logoutTransition';
 import { useResponsiveLayout } from '@/composables/useResponsiveLayout.js';
 import { useAppNavigation } from '@/composables/useAppNavigation.js';
 import { buildLibrarySystemItems } from '@/config/librarySystems.js';
+import { PUBLIC_NAV_ITEMS } from '@/config/publicNavigation.js';
+import { disableGuestMode } from '@/utils/auth.js';
 
 // Импортируем утилиты для сезонов
 import { 
@@ -289,6 +306,10 @@ const props = defineProps({
         default: false
     },
     mobile: {
+        type: Boolean,
+        default: false
+    },
+    guest: {
         type: Boolean,
         default: false
     }
@@ -362,6 +383,8 @@ const profileLink = computed(() => {
     const params = new URLSearchParams({ id: String(userId.value) });
     return `/profile?${params.toString()}`;
 });
+const homeLink = computed(() => (props.guest ? '/schedule' : '/overview'));
+const primaryMenuItems = computed(() => (props.guest ? PUBLIC_NAV_ITEMS : topItems.value));
 const isNotificationsItemActive = computed(() => (
     notificationsPopoverVisible.value || route.path === '/notif'
 ));
@@ -509,15 +532,17 @@ const navigationSearchResults = computed(() => {
         ? items.value.map((item) => ({ ...item, section }))
         : []);
 
-    const entries = [
-        ...withSection(topItems, 'Основное'),
-        ...withSection(serviceItems, 'Сервисы'),
-        ...withSection(visibleTicketsMenuItems, 'Справки'),
-        ...withSection(visibleIdoMenuItems, 'ИДО'),
-        ...withSection(visibleUmuSiriusMenuItems, 'УМУ'),
-        ...withSection(visibleProjectOfficeMenuItems, 'Проектный офис'),
-        ...withSection(adminItems, 'Администрирование'),
-    ];
+    const entries = props.guest
+        ? PUBLIC_NAV_ITEMS.map((item) => ({ ...item, section: 'Публичные разделы' }))
+        : [
+            ...withSection(topItems, 'Основное'),
+            ...withSection(serviceItems, 'Сервисы'),
+            ...withSection(visibleTicketsMenuItems, 'Справки'),
+            ...withSection(visibleIdoMenuItems, 'ИДО'),
+            ...withSection(visibleUmuSiriusMenuItems, 'УМУ'),
+            ...withSection(visibleProjectOfficeMenuItems, 'Проектный офис'),
+            ...withSection(adminItems, 'Администрирование'),
+        ];
 
     return [...new Map(entries.map((item) => [item.path, item])).values()]
         .filter((item) => item.name.toLowerCase().includes(query))
@@ -730,6 +755,7 @@ const logout = async () => {
 
     await disconnectNotificationsHub();
     notificationStore.reset();
+    disableGuestMode();
     clearAuthData();
     await permissionStore.clearPermissions();
     await permissionStore.$reset();
@@ -752,6 +778,10 @@ onMounted(async () => {
     loadSeasonPreference();
     syncPrimaryTheme();
     lastCheckedMonth = new Date().getMonth();
+
+    if (props.guest) {
+        return;
+    }
 
     try {
         const response = await getCurrentUser();
@@ -1564,6 +1594,11 @@ onMounted(async () => {
 .logout-button:hover {
     border-color: var(--p-red-500);
     color: var(--p-red-500);
+}
+
+.guest-login-button:hover {
+    border-color: var(--p-primary-color);
+    color: var(--p-primary-color);
 }
 
 .logout-content {

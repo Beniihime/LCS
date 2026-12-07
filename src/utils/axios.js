@@ -35,6 +35,9 @@ axiosInstance.interceptors.request.use(
 let isRefreshing = false;
 let refreshQueue = [];
 
+const isPublicPage = () => router.currentRoute.value.matched
+    .some(record => record.meta.public);
+
 function enqueueRequest(cb) {
     refreshQueue.push(cb);
 }
@@ -55,6 +58,10 @@ axiosInstance.interceptors.response.use(
             !isSessionExpiredFlag()
         ) {
             if (isLocalAuthBypassActive()) {
+                return Promise.reject(error);
+            }
+
+            if (isPublicPage()) {
                 return Promise.reject(error);
             }
 

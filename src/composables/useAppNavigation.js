@@ -10,6 +10,7 @@ import {
 import { projectShowcaseInitiatorResource, projectShowcaseSuResource } from '@/api/projectShowcase.js';
 import { ENABLE_PROJECT_OFFICE } from '@/config/features.js';
 import { canAccessBrs } from '@/utils/brsPermissions.js';
+import { isAuthenticated } from '@/utils/auth.js';
 
 const TOP_NAV_ITEMS = [
     { id: 'overview', name: 'Главная', path: '/overview', icon: 'pi pi-home' },
@@ -149,6 +150,10 @@ export const useAppNavigation = () => {
     const quickActions = computed(() => QUICK_ACTION_ITEMS.filter((item) => isItemVisible(item.path)));
 
     onMounted(async () => {
+        if (!isAuthenticated()) {
+            return;
+        }
+
         try {
             const requestAccess = await getRequestAccess();
             showRequests.value = requestAccess.showRequests;

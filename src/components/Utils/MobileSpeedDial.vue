@@ -1,5 +1,10 @@
 <template>
-    <nav v-if="isPhone && !servicesVisible" class="mobile-dock" aria-label="Навигация">
+    <nav
+        v-if="isPhone && !servicesVisible"
+        class="mobile-dock"
+        :class="{ 'mobile-dock--guest': guest }"
+        aria-label="Навигация"
+    >
         <button
             v-for="item in dockItems"
             :key="item.id"
@@ -42,7 +47,15 @@ import { useResponsiveLayout } from '@/composables/useResponsiveLayout.js';
 import { useAppNavigation } from '@/composables/useAppNavigation.js';
 import ServicesCatalogModal from '@/components/ServicesCatalogModal.vue';
 import { buildLibrarySystemItems } from '@/config/librarySystems.js';
+import { PUBLIC_NAV_ITEMS } from '@/config/publicNavigation.js';
 import MaxLogo from '@/assets/logo/Max.svg';
+
+const props = defineProps({
+    guest: {
+        type: Boolean,
+        default: false,
+    },
+});
 
 const router = useRouter();
 const route = useRoute();
@@ -182,13 +195,22 @@ const platformsCatalogItems = computed(() => {
     return items;
 });
 const adminCatalogItems = computed(() => adminItems.value);
-const dockItems = computed(() => [
-    topItems.value.find((item) => item.id === 'overview') || { id: 'overview', name: 'Главная', path: '/overview', icon: 'pi pi-home' },
-    scheduleItem.value || { id: 'schedule', name: 'Расписание', path: '/schedule', icon: 'pi pi-calendar' },
-    { id: 'services', name: 'Сервисы', icon: 'pi pi-th-large' },
-    topItems.value.find((item) => item.id === 'notifications') || { id: 'notifications', name: 'Уведомления', path: '/notif', icon: 'pi pi-bell' },
-    { id: 'profile', name: 'Профиль', path: '/profile', icon: 'pi pi-user' },
-]);
+const dockItems = computed(() => {
+    if (props.guest) {
+        return [
+            ...PUBLIC_NAV_ITEMS,
+            { id: 'login', name: 'Войти', path: '/auth', icon: 'pi pi-sign-in' },
+        ];
+    }
+
+    return [
+        topItems.value.find((item) => item.id === 'overview') || { id: 'overview', name: 'Главная', path: '/overview', icon: 'pi pi-home' },
+        scheduleItem.value || { id: 'schedule', name: 'Расписание', path: '/schedule', icon: 'pi pi-calendar' },
+        { id: 'services', name: 'Сервисы', icon: 'pi pi-th-large' },
+        topItems.value.find((item) => item.id === 'notifications') || { id: 'notifications', name: 'Уведомления', path: '/notif', icon: 'pi pi-bell' },
+        { id: 'profile', name: 'Профиль', path: '/profile', icon: 'pi pi-user' },
+    ];
+});
 
 const isActionActive = (item) => (
     item.id === 'services'
@@ -227,6 +249,10 @@ const handleAction = async (item) => {
     backdrop-filter: blur(22px) saturate(145%);
     -webkit-backdrop-filter: blur(22px) saturate(145%);
     transform: translateX(-50%);
+}
+
+.mobile-dock--guest {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
 .dock-action {

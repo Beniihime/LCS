@@ -60,6 +60,7 @@ import { ref, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { useToast } from 'primevue/usetoast';
 import { saveAuthData, startTokenWorker } from "@/utils/TokenService";
+import { disableGuestMode } from '@/utils/auth.js';
 import axiosInstance from '@/utils/axios.js';
 import { playSplashAndNavigate } from '@/composables/splashTransition';
 
@@ -112,6 +113,7 @@ const verifySSO = async (code, state) => {
         });
 
         sessionStorage.removeItem('codeVerifier');
+        disableGuestMode();
 
         saveAuthData({
             accessToken: response.data.accessToken,
