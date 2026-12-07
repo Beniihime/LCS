@@ -24,7 +24,6 @@ const app = createApp(App);
 const pinia = createPinia();
 
 syncPrimaryTheme();
-initializeThemeMode();
 
 app.use(PrimeVue, {
     theme: {
@@ -49,6 +48,8 @@ app.use(PrimeVue, {
         weekHeader: "Нед"
     }
 });
+initializeThemeMode();
+
 app.use(AppState);
 app.use(ToastService);
 app.use(ConfirmationService);
