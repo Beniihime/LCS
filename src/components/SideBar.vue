@@ -253,6 +253,7 @@ import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import Popover from 'primevue/popover';
 
 import Lcs from '@/assets/logo/lcs.svg';
+import MaxLogo from '@/assets/logo/Max.svg';
 
 import NotificationStack from '@/components/Notifications/NotificationStack.vue';
 import { useNotificationStore } from '@/stores/notifications.js';
@@ -455,7 +456,7 @@ const platformsCatalogItems = computed(() => {
         items.push({ id: 'project-office', name: 'Проектный офис', icon: 'pi pi-paperclip', children: visibleProjectOfficeMenuItems.value, badge: 'Скоро', disabled: true });
     }
 
-    items.push({ id: 'portal', name: 'Чат-бот MAX', badge: 'Платформа', icon: 'pi pi-globe', description: 'Доступ к сервисам ЛК в мессенджере MAX', path: 'https://max.ru/sibadilk_bot' });
+    items.push({ id: 'max-bot', name: 'Чат-бот MAX', badge: 'Платформа', icon: 'pi pi-globe', iconSrc: MaxLogo, description: 'Доступ к сервисам ЛК в мессенджере MAX', path: 'https://max.ru/sibadilk_bot' });
 
     const oficial_chanels = [
         { id: 'max-oficial-chanel', name: 'Канал СибАДИ в MAX', badge: 'Платформа', icon: 'pi pi-globe', description: 'Официальный канал Федерального государственного бюджетного образовательного учреждения высшего образования «Сибирский государственный автомобильно-дорожный университет (СибАДИ)»', path: 'https://max.ru/id5502029210_biz' },

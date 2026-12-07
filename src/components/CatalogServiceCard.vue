@@ -8,7 +8,10 @@
         @click="$emit('select', item)"
     >
         <span class="catalog-service-card-top">
-            <span class="catalog-service-icon"><i :class="item.icon || 'pi pi-box'"></i></span>
+            <span class="catalog-service-icon" :class="{ 'catalog-service-icon--image': item.iconSrc }">
+                <component :is="item.iconSrc" v-if="item.iconSrc" class="catalog-service-icon-svg" />
+                <i v-else :class="item.icon || 'pi pi-box'"></i>
+            </span>
             <span class="catalog-service-badge">{{ item.badge || 'Сервис' }}</span>
         </span>
         <span class="catalog-service-card-body">
@@ -145,6 +148,9 @@ const cardStyle = computed(() => {
 }
 
 .catalog-service-icon i { font-size: 1.35rem; }
+.catalog-service-icon--image { padding: 0.35rem; background: var(--catalog-card-soft); }
+.catalog-service-icon--image :deep(svg path) { fill: currentColor; }
+.catalog-service-icon-svg { width: 1.5rem; height: 1.5rem; }
 .catalog-service-badge { padding: 0.28rem 0.58rem; border-radius: 999px; color: var(--catalog-card-accent); background: var(--catalog-card-soft); font-size: 0.68rem; font-weight: 850; letter-spacing: 0.05em; text-transform: uppercase; }
 .catalog-service-card-body { display: flex; flex-direction: column; gap: 0.5rem; margin-top: 1rem; }
 .catalog-service-card-body strong { font-size: 1.13rem; font-weight: 850; letter-spacing: -0.02em; }
