@@ -1,220 +1,380 @@
 <template>
     <div class="content">
         <div class="content-wrap">
+            <section class="requests-layout">
+                <header class="requests-toolbar">
+                    <div class="requests-heading">
+                        <h1 class="requests-title">
+                            Ваши заявки
+                            <span v-if="totalRecords" class="requests-count">{{ totalRecords }}</span>
+                        </h1>
+                        <p class="requests-subtitle">Актуальные обращения и их статусы</p>
+                    </div>
 
-            <Transition name="content-fade" mode="out-in">
-                <div key="requests-content" v-if="!loading">
-                    <section class="requests-layout">
-                        <div class="requests-toolbar">
-                            <div>
-                                <h3 class="title m-0">Ваши заявки</h3>
-                                <p class="requests-subtitle">Быстрый просмотр актуальных обращений и статусов.</p>
-                            </div>
-                            <div class="requests-toolbar-actions">
-                                <Button
-                                    :icon="viewMode === 'cards' ? 'pi pi-table' : 'pi pi-th-large'"
-                                    outlined
-                                    severity="secondary"
-                                    :aria-label="viewMode === 'cards' ? 'Табличный вид' : 'Вид карточками'"
-                                    v-tooltip.bottom="viewMode === 'cards' ? 'Табличный вид' : 'Вид карточками'"
-                                    @click="toggleViewMode"
-                                />
-                                <Button icon="pi pi-filter" outlined severity="secondary" @click="showMobileFilters = !showMobileFilters" />
-                                <Button icon="pi pi-plus" @click="openCreateModal" />
-                                <Button
-                                    icon="pi pi-sync"
-                                    outlined
-                                    severity="secondary"
-                                    @click="fetchCalls"
-                                    :loading="loading"
-                                    :disabled="loading"
-                                />
-                            </div>
-                        </div>
-
-                        <div v-if="showMobileFilters" class="requests-filters">
+                    <div class="requests-toolbar-actions">
+                        <div class="requests-search">
+                            <i class="pi pi-search" aria-hidden="true"></i>
                             <InputText
-                                v-model="filters.number"
-                                placeholder="Поиск по номеру"
-                                @input="handleFilterInput('number', filters.number)"
+                                :model-value="searchQuery"
+                                placeholder="Номер или тема заявки"
+                                aria-label="Поиск по номеру или теме заявки"
+                                @update:model-value="applySearch"
                             />
-                            <InputText
-                                v-model="filters.callSummaryName"
-                                placeholder="Поиск по сводке"
-                                @input="handleFilterInput('callSummaryName', filters.callSummaryName)"
+                            <button
+                                v-if="searchQuery"
+                                type="button"
+                                class="requests-search-clear"
+                                aria-label="Очистить поиск"
+                                @click="applySearch('')"
+                            >
+                                <i class="pi pi-times" aria-hidden="true"></i>
+                            </button>
+                        </div>
+
+                        <div class="view-switch" :data-active="viewMode" role="group" aria-label="Вид отображения">
+                            <button
+                                type="button"
+                                class="view-switch-btn"
+                                :class="{ active: viewMode === 'cards' }"
+                                :aria-pressed="viewMode === 'cards'"
+                                aria-label="Вид карточками"
+                                v-tooltip.bottom="'Карточки'"
+                                @click="setViewMode('cards')"
+                            >
+                                <i class="pi pi-th-large" aria-hidden="true"></i>
+                            </button>
+                            <button
+                                type="button"
+                                class="view-switch-btn"
+                                :class="{ active: viewMode === 'table' }"
+                                :aria-pressed="viewMode === 'table'"
+                                aria-label="Список"
+                                v-tooltip.bottom="'Список'"
+                                @click="setViewMode('table')"
+                            >
+                                <i class="pi pi-list" aria-hidden="true"></i>
+                            </button>
+                        </div>
+
+                        <span class="requests-filter-wrap">
+                            <Button
+                                icon="pi pi-sliders-h"
+                                outlined
+                                severity="secondary"
+                                class="requests-icon-btn"
+                                :aria-label="showFilters ? 'Скрыть фильтры' : 'Показать фильтры'"
+                                v-tooltip.bottom="'Фильтры'"
+                                @click="toggleFilters"
                             />
-                            <Select
-                                v-model="filters.priorityId"
-                                :options="priorityOptions"
-                                optionLabel="name"
-                                optionValue="id"
-                                placeholder="Приоритет"
-                                @change="handleFilterInput('priorityId', filters.priorityId)"
-                            />
-                            <MultiSelect
-                                v-model="filters.entityStateNames"
-                                :options="stateOptions"
-                                optionLabel="label"
-                                optionValue="value"
-                                display="chip"
-                                placeholder="Статусы"
-                                @change="handleFilterInput('entityStateNames', filters.entityStateNames)"
-                            />
-                            <MultiSelect
-                                v-model="filters.serviceName"
-                                :options="serviceOptions"
-                                optionLabel="label"
-                                optionValue="value"
-                                display="chip"
-                                placeholder="Сервис"
-                                @change="handleFilterInput('serviceName', filters.serviceName)"
-                            />
-                            <div class="requests-filter-actions">
-                                <Select
-                                    v-model="rowsPerPage"
-                                    :options="rowsPerPageOptions"
-                                    optionLabel="label"
-                                    optionValue="value"
-                                    placeholder="Строк на странице"
-                                    @change="onRowsPerPageChange"
-                                />
-                                <Button
-                                    label="Сбросить"
-                                    text
-                                    severity="secondary"
-                                    @click="clearMobileFilters"
-                                />
+                            <span v-if="activeFilterCount" class="requests-filter-badge">{{ activeFilterCount }}</span>
+                        </span>
+
+                        <Button
+                            icon="pi pi-refresh"
+                            outlined
+                            severity="secondary"
+                            class="requests-icon-btn"
+                            aria-label="Обновить список"
+                            v-tooltip.bottom="'Обновить'"
+                            :loading="loading"
+                            @click="fetchCalls()"
+                        />
+
+                        <Button
+                            label="Создать заявку"
+                            icon="pi pi-plus"
+                            class="requests-create"
+                            aria-label="Создать заявку"
+                            @click="openCreateModal"
+                        />
+                    </div>
+                </header>
+
+                <div class="requests-controls">
+                    <div class="requests-status-filter" role="group" aria-label="Фильтр по статусу">
+                        <button
+                            type="button"
+                            class="status-chip status-chip--all"
+                            @click="selectAllStatuses"
+                        >
+                            Все
+                            <span v-if="showStatusCounts" class="status-chip-count">{{ totalRecords }}</span>
+                        </button>
+                        <button
+                            v-for="state in stateOptions"
+                            :key="state.value"
+                            type="button"
+                            class="status-chip"
+                            :class="[`status-${statusTone(state.value)}`, { active: isStatusActive(state.value) }]"
+                            @click="toggleStatus(state.value)"
+                        >
+                            <span class="status-dot" aria-hidden="true"></span>
+                            {{ state.label }}
+                            <span v-if="showStatusCounts" class="status-chip-count">{{ statusCounts[state.value] || 0 }}</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="requests-body">
+                    <Transition
+                        name="requests-filters-expand"
+                        @before-enter="onBeforeEnter"
+                        @enter="onEnter"
+                        @after-enter="onAfterEnter"
+                        @leave="onLeave"
+                        @after-leave="onAfterLeave"
+                    >
+                        <div v-if="showFilters" class="requests-filters-collapse">
+                            <div class="requests-filters">
+                                <div class="requests-filters-head">
+                                    <span class="requests-filters-title">Фильтры</span>
+                                    <Button
+                                        label="Сбросить"
+                                        icon="pi pi-filter-slash"
+                                        text
+                                        severity="secondary"
+                                        size="small"
+                                        :disabled="!hasActiveFilters"
+                                        @click="resetFilters"
+                                    />
+                                </div>
+
+                                <div class="requests-filters-grid">
+                                    <div class="filter-field">
+                                        <span class="filter-label">Приоритет</span>
+                                        <div class="filter-chip-row">
+                                            <button
+                                                type="button"
+                                                class="filter-chip filter-chip--all"
+                                                @click="selectAllPriorities"
+                                            >
+                                                Все
+                                            </button>
+                                            <button
+                                                v-for="option in priorityOptions"
+                                                :key="option.id"
+                                                type="button"
+                                                class="filter-chip"
+                                                :class="[
+                                                    priorityTone(option.name) === 'none'
+                                                        ? ''
+                                                        : `priority-${priorityTone(option.name)}`,
+                                                    { active: isPriorityActive(option.id) },
+                                                ]"
+                                                @click="selectPriority(option.id)"
+                                            >
+                                                {{ option.name }}
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    <div class="filter-field">
+                                        <span class="filter-label">Сервис</span>
+                                        <div class="filter-chip-row filter-chip-row--services">
+                                            <button
+                                                type="button"
+                                                class="filter-chip filter-chip--all"
+                                                @click="selectAllServices"
+                                            >
+                                                Все
+                                            </button>
+                                            <button
+                                                v-for="service in serviceOptions"
+                                                :key="service.value"
+                                                type="button"
+                                                class="filter-chip"
+                                                :class="{ active: isServiceActive(service.value) }"
+                                                @click="toggleService(service.value)"
+                                            >
+                                                {{ service.label }}
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
                         </div>
+                    </Transition>
 
-                        <div class="requests-summary">
-                            <span>Всего заявок: {{ totalRecords }}</span>
-                            <span>Показано: {{ currentPageCalls.length }}</span>
-                        </div>
+                    <div class="requests-results" :class="{ 'is-refreshing': loading && calls.length }">
+                        <div v-if="loading && calls.length" class="requests-progress" aria-hidden="true"></div>
 
-                        <div v-if="viewMode === 'cards' && currentPageCalls.length" class="requests-card-list">
+                        <template v-if="loading && !calls.length">
+                            <div
+                                v-if="displayMode === 'cards'"
+                                class="requests-card-list"
+                                aria-busy="true"
+                                aria-label="Загрузка заявок"
+                            >
+                                <div
+                                    v-for="item in 6"
+                                    :key="`requests-skeleton-${item}`"
+                                    class="request-card request-card--skeleton"
+                                >
+                                    <div class="request-card-top">
+                                        <Skeleton width="3.4rem" height="0.78rem" borderRadius="6px" />
+                                        <Skeleton width="4.6rem" height="0.68rem" borderRadius="6px" />
+                                    </div>
+                                    <Skeleton width="88%" height="1rem" borderRadius="6px" />
+                                    <Skeleton width="62%" height="0.8rem" borderRadius="6px" />
+                                    <div class="request-card-meta">
+                                        <Skeleton width="5.2rem" height="1.45rem" borderRadius="7px" />
+                                        <Skeleton width="4.2rem" height="1.45rem" borderRadius="7px" />
+                                    </div>
+                                    <div class="request-card-foot">
+                                        <Skeleton width="4.8rem" height="0.78rem" borderRadius="6px" />
+                                        <span class="request-executor">
+                                            <Skeleton shape="circle" size="1.35rem" />
+                                            <Skeleton width="6rem" height="0.75rem" borderRadius="6px" />
+                                        </span>
+                                        <Skeleton width="0.75rem" height="0.75rem" borderRadius="4px" />
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div
+                                v-else
+                                class="requests-list"
+                                aria-busy="true"
+                                aria-label="Загрузка заявок"
+                            >
+                                <div
+                                    v-for="item in 8"
+                                    :key="`requests-row-skeleton-${item}`"
+                                    class="request-row request-row--skeleton"
+                                >
+                                    <div class="request-row-main">
+                                        <div class="request-row-top">
+                                            <Skeleton width="3.2rem" height="0.68rem" borderRadius="6px" />
+                                            <Skeleton width="4.4rem" height="0.68rem" borderRadius="6px" />
+                                        </div>
+                                        <Skeleton width="72%" height="0.95rem" borderRadius="6px" />
+                                        <Skeleton width="54%" height="0.75rem" borderRadius="6px" />
+                                        <div class="request-row-meta">
+                                            <Skeleton width="5rem" height="0.72rem" borderRadius="6px" />
+                                            <Skeleton width="4.4rem" height="0.72rem" borderRadius="6px" />
+                                        </div>
+                                    </div>
+                                    <div class="request-row-executor">
+                                        <Skeleton shape="circle" size="1.35rem" />
+                                        <Skeleton width="5.5rem" height="0.72rem" borderRadius="6px" />
+                                    </div>
+                                    <Skeleton width="0.7rem" height="0.7rem" borderRadius="4px" />
+                                </div>
+                            </div>
+                        </template>
+
+                        <div v-else-if="displayMode === 'cards' && currentPageCalls.length" class="requests-card-list">
                             <article
                                 v-for="call in currentPageCalls"
                                 :key="call.id"
-                                class="requests-card"
-                                :class="{ 'removed-row': call.removed, 'highlighted-row': call.id === lastCreatedId }"
+                                class="request-card"
+                                :class="[
+                                    `status-${statusTone(call.entityStateName)}`,
+                                    { 'is-removed': call.removed, 'is-new': call.id === lastCreatedId },
+                                ]"
+                                role="button"
+                                tabindex="0"
+                                :aria-label="`Открыть заявку № ${call.number || ''}`"
                                 @click="openCallDetails(call.id)"
+                                @keydown.enter="openCallDetails(call.id)"
+                                @keydown.space.prevent="openCallDetails(call.id)"
                             >
-                                <div class="requests-card-head">
-                                    <div class="requests-card-number">
-                                        <OverlayBadge :value="call.documentCount" :severity="call.documentCount ? 'danger' : 'secondary'">
-                                            <i class="pi pi-file"></i>
-                                        </OverlayBadge>
-                                        <strong>№ {{ call.number || '—' }}</strong>
-                                    </div>
-                                    <Tag
-                                        :value="call.entityStateName"
-                                        :severity="getStatusSeverity(call.entityStateName)"
-                                        :icon="getStatusIcon(call.entityStateName)"
-                                    />
+                                <div class="request-card-top">
+                                    <span class="request-number">№ {{ call.number || '—' }}</span>
+                                    <span v-if="getRegisteredAt(call)" class="request-date">
+                                        <i class="pi pi-clock" aria-hidden="true"></i>
+                                        {{ getRegisteredAt(call) }}
+                                    </span>
                                 </div>
 
-                                <div v-if="call.callSummaryName" class="requests-card-summary">{{ call.callSummaryName }}</div>
+                                <h3 class="request-card-title">{{ call.callSummaryName || 'Заявка без темы' }}</h3>
+                                <p v-if="call.description" class="request-card-desc">{{ call.description }}</p>
 
-                                <ul class="requests-card-fields">
-                                    <li class="requests-card-field">
-                                        <span class="requests-card-field-label">Приоритет</span>
-                                        <Tag
-                                            :value="call.priorityName || 'Без приоритета'"
-                                            :severity="call.priorityName === 'Высокий' ? 'danger' : call.priorityName === 'Низкий' ? 'success' : 'info'"
-                                        />
-                                    </li>
-                                    <li v-if="call.clientFullName" class="requests-card-field">
-                                        <span class="requests-card-field-label">Клиент</span>
-                                        <span class="requests-card-field-chip">{{ call.clientFullName }}</span>
-                                    </li>
-                                    <li v-if="call.initiatorFullName" class="requests-card-field">
-                                        <span class="requests-card-field-label">Инициатор</span>
-                                        <span class="requests-card-field-chip">{{ call.initiatorFullName }}</span>
-                                    </li>
-                                    <li v-if="call.executorFullName" class="requests-card-field">
-                                        <span class="requests-card-field-label">Исполнитель</span>
-                                        <span class="requests-card-field-chip">{{ call.executorFullName }}</span>
-                                    </li>
-                                    <li v-if="call.serviceName" class="requests-card-field">
-                                        <span class="requests-card-field-label">Сервис</span>
-                                        <span class="requests-card-field-chip">{{ call.serviceName }}</span>
-                                    </li>
-                                </ul>
+                                <div v-if="call.serviceName || call.documentCount" class="request-card-meta">
+                                    <span v-if="call.serviceName" class="request-meta-item">
+                                        <i class="pi pi-briefcase" aria-hidden="true"></i>
+                                        {{ call.serviceName }}
+                                    </span>
+                                    <span v-if="call.documentCount" class="request-meta-item">
+                                        <i class="pi pi-file" aria-hidden="true"></i>
+                                        {{ call.documentCount }}
+                                    </span>
+                                </div>
 
-                                <div v-if="call.description" class="requests-card-row">
-                                    <span class="requests-card-label">Описание</span>
-                                    <span class="requests-card-value clamp-2">{{ call.description }}</span>
+                                <div class="request-card-foot">
+                                    <span class="request-priority" :class="`priority-${priorityTone(call.priorityName)}`">
+                                        <span class="priority-dot" aria-hidden="true"></span>
+                                        {{ call.priorityName || 'Без приоритета' }}
+                                    </span>
+                                    <span class="request-executor">
+                                        <span v-if="call.executorFullName" class="person-avatar" aria-hidden="true">
+                                            {{ getInitials(call.executorFullName) }}
+                                        </span>
+                                        <span class="request-executor-name">{{ call.executorFullName || 'Не назначен' }}</span>
+                                    </span>
+                                    <i class="pi pi-angle-right request-card-chevron" aria-hidden="true"></i>
                                 </div>
                             </article>
                         </div>
-                        <DataTable
-                            v-else-if="viewMode === 'table' && currentPageCalls.length"
-                            :value="currentPageCalls"
-                            dataKey="id"
-                            stripedRows
-                            scrollable
-                            class="requests-data-table"
-                            @row-click="onTableRowClick"
-                        >
-                            <Column header="№" style="min-width: 8rem">
-                                <template #body="{ data }">
-                                    <div class="requests-table-number">
-                                        <span>№ {{ data.number || '—' }}</span>
-                                        <span v-if="data.documentCount" class="requests-table-doc">
-                                            <i class="pi pi-file" aria-hidden="true"></i>{{ data.documentCount }}
+
+                        <div v-else-if="displayMode === 'table' && currentPageCalls.length" class="requests-list">
+                            <article
+                                v-for="call in currentPageCalls"
+                                :key="call.id"
+                                class="request-row"
+                                :class="[
+                                    `status-${statusTone(call.entityStateName)}`,
+                                    { 'is-removed': call.removed, 'is-new': call.id === lastCreatedId },
+                                ]"
+                                role="button"
+                                tabindex="0"
+                                :aria-label="`Открыть заявку № ${call.number || ''}`"
+                                @click="openCallDetails(call.id)"
+                                @keydown.enter="openCallDetails(call.id)"
+                                @keydown.space.prevent="openCallDetails(call.id)"
+                            >
+                                <div class="request-row-main">
+                                    <div class="request-row-top">
+                                        <span class="request-number">№ {{ call.number || '—' }}</span>
+                                        <span v-if="getRegisteredAt(call)" class="request-date">
+                                            <i class="pi pi-clock" aria-hidden="true"></i>
+                                            {{ getRegisteredAt(call) }}
+                                        </span>
+                                        <span v-if="call.documentCount" class="request-docs">
+                                            <i class="pi pi-file" aria-hidden="true"></i>
+                                            {{ call.documentCount }}
                                         </span>
                                     </div>
-                                </template>
-                            </Column>
-                            <Column header="Статус" style="min-width: 10rem">
-                                <template #body="{ data }">
-                                    <Tag
-                                        :value="data.entityStateName"
-                                        :severity="getStatusSeverity(data.entityStateName)"
-                                        :icon="getStatusIcon(data.entityStateName)"
-                                    />
-                                </template>
-                            </Column>
-                            <Column header="Сводка" style="min-width: 14rem">
-                                <template #body="{ data }">
-                                    <span class="requests-table-clamp" :title="data.callSummaryName">{{ data.callSummaryName || '—' }}</span>
-                                </template>
-                            </Column>
-                            <Column header="Приоритет" style="min-width: 8rem">
-                                <template #body="{ data }">
-                                    <Tag
-                                        :value="data.priorityName || 'Без приоритета'"
-                                        :severity="data.priorityName === 'Высокий' ? 'danger' : data.priorityName === 'Низкий' ? 'success' : 'info'"
-                                    />
-                                </template>
-                            </Column>
-                            <Column header="Клиент" style="min-width: 11rem">
-                                <template #body="{ data }">
-                                    <span class="requests-table-clamp" :title="data.clientFullName">{{ data.clientFullName || '—' }}</span>
-                                </template>
-                            </Column>
-                            <Column header="Инициатор" style="min-width: 11rem">
-                                <template #body="{ data }">
-                                    <span class="requests-table-clamp" :title="data.initiatorFullName">{{ data.initiatorFullName || '—' }}</span>
-                                </template>
-                            </Column>
-                            <Column header="Исполнитель" style="min-width: 11rem">
-                                <template #body="{ data }">
-                                    <span class="requests-table-clamp" :title="data.executorFullName">{{ data.executorFullName || '—' }}</span>
-                                </template>
-                            </Column>
-                            <Column header="Сервис" style="min-width: 10rem">
-                                <template #body="{ data }">
-                                    <span class="requests-table-clamp" :title="data.serviceName">{{ data.serviceName || '—' }}</span>
-                                </template>
-                            </Column>
-                            <Column header="Описание" style="min-width: 16rem">
-                                <template #body="{ data }">
-                                    <span class="requests-table-clamp" :title="data.description">{{ data.description || '—' }}</span>
-                                </template>
-                            </Column>
-                        </DataTable>
+                                    <h3 class="request-row-title" :title="call.callSummaryName">
+                                        {{ call.callSummaryName || 'Заявка без темы' }}
+                                    </h3>
+                                    <p v-if="call.description" class="request-row-desc">{{ call.description }}</p>
+                                    <div class="request-row-meta">
+                                        <span v-if="call.serviceName" class="request-row-service">
+                                            <i class="pi pi-briefcase" aria-hidden="true"></i>
+                                            {{ call.serviceName }}
+                                        </span>
+                                        <span class="request-priority" :class="`priority-${priorityTone(call.priorityName)}`">
+                                            <span class="priority-dot" aria-hidden="true"></span>
+                                            {{ call.priorityName || 'Без приоритета' }}
+                                        </span>
+                                    </div>
+                                </div>
+
+                                <div class="request-row-executor">
+                                    <span v-if="call.executorFullName" class="person-avatar" aria-hidden="true">
+                                        {{ getInitials(call.executorFullName) }}
+                                    </span>
+                                    <span
+                                        class="request-executor-name"
+                                        :title="call.executorFullName || ''"
+                                    >{{ call.executorFullName ? getShortName(call.executorFullName) : 'Не назначен' }}</span>
+                                </div>
+
+                                <i class="pi pi-angle-right request-row-chevron" aria-hidden="true"></i>
+                            </article>
+                        </div>
+
                         <AsyncState
                             v-else-if="requestsLoadError"
                             tone="error"
@@ -224,60 +384,137 @@
                             retry
                             @retry="fetchCalls"
                         />
-                        <div v-else class="requests-empty-state">Не найдено.</div>
 
-                        <div class="requests-paginator">
-                            <Paginator
-                                :rows="rowsPerPage"
-                                :first="firstRowIndex"
-                                :totalRecords="totalRecords"
-                                @page="onPage"
-                            />
+                        <div v-else class="requests-empty">
+                            <div class="requests-empty-icon">
+                                <i class="pi pi-inbox" aria-hidden="true"></i>
+                            </div>
+                            <strong>Заявок не найдено</strong>
+                            <span>Измените условия поиска или создайте новую заявку — она появится в этом списке.</span>
+                            <div class="requests-empty-actions">
+                                <Button
+                                    v-if="hasActiveFilters"
+                                    label="Сбросить фильтры"
+                                    icon="pi pi-filter-slash"
+                                    outlined
+                                    severity="secondary"
+                                    @click="resetFilters"
+                                />
+                                <Button label="Создать заявку" icon="pi pi-plus" @click="openCreateModal" />
+                            </div>
                         </div>
-                    </section>
+                    </div>
                 </div>
-                <Skeleton key="requests-skeleton" v-else width="100%" height="100%" class="skeleton-table" />
-            </Transition>
+
+                <footer v-if="currentPageCalls.length" class="requests-footer">
+                    <span class="requests-range">
+                        Показано {{ rangeStart }}–{{ rangeEnd }} из {{ totalRecords }}
+                    </span>
+
+                    <div class="requests-pager" role="group" aria-label="Постраничная навигация">
+                        <button
+                            type="button"
+                            class="pager-btn"
+                            :disabled="currentPage <= 1"
+                            aria-label="Первая страница"
+                            @click="goToPage(1)"
+                        >
+                            <i class="pi pi-angle-double-left" aria-hidden="true"></i>
+                        </button>
+                        <button
+                            type="button"
+                            class="pager-btn"
+                            :disabled="currentPage <= 1"
+                            aria-label="Предыдущая страница"
+                            @click="goToPage(currentPage - 1)"
+                        >
+                            <i class="pi pi-angle-left" aria-hidden="true"></i>
+                        </button>
+                        <span class="requests-page-label">{{ currentPage }} / {{ pageCount }}</span>
+                        <button
+                            type="button"
+                            class="pager-btn"
+                            :disabled="currentPage >= pageCount"
+                            aria-label="Следующая страница"
+                            @click="goToPage(currentPage + 1)"
+                        >
+                            <i class="pi pi-angle-right" aria-hidden="true"></i>
+                        </button>
+                        <button
+                            type="button"
+                            class="pager-btn"
+                            :disabled="currentPage >= pageCount"
+                            aria-label="Последняя страница"
+                            @click="goToPage(pageCount)"
+                        >
+                            <i class="pi pi-angle-double-right" aria-hidden="true"></i>
+                        </button>
+                    </div>
+
+                    <div class="requests-page-size">
+                        <span class="requests-page-size-label">На странице</span>
+                        <span class="page-size-switch" role="group" aria-label="Заявок на странице">
+                            <button
+                                v-for="option in rowsPerPageOptions"
+                                :key="option.value"
+                                type="button"
+                                class="page-size-option"
+                                :class="{ active: rowsPerPage === option.value }"
+                                :aria-pressed="rowsPerPage === option.value"
+                                @click="setRowsPerPage(option.value)"
+                            >
+                                {{ option.value }}
+                            </button>
+                        </span>
+                    </div>
+                </footer>
+            </section>
         </div>
-        <CreateRequest ref="createRequestRef" :showButton="false" @refreshRequests="(id) => fetchCalls(id)"/>
-        <InfraManagerCallsMe ref="callDetailsRef" class="position-absolute opacity-0" style="z-index: -999;" @close="clearCallDetailsQuery"/>
+
+        <CreateRequest ref="createRequestRef" :showButton="false" @refreshRequests="(id) => fetchCalls(id)" />
+        <InfraManagerCallsMe ref="callDetailsRef" class="position-absolute opacity-0" style="z-index: -999;" @close="clearCallDetailsQuery" />
     </div>
 </template>
 
 <script setup>
-import { ref, onMounted, nextTick, watch, reactive } from 'vue';
+import { ref, computed, onMounted, nextTick, watch, reactive } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { debounce } from 'lodash';
+import debounce from 'lodash/debounce';
 import qs from 'qs';
 import axiosInstance from '@/utils/axios.js';
-import { getInfraStatusIcon, getInfraStatusSeverity } from '@/utils/infraStatus.js';
-import { formatDateOmskFromUtcString } from '@/utils/date.js';
+import { formatDateOmskFromUtcString, formatDateOmskShortFromUtcString } from '@/utils/date.js';
+import { getInitials, getShortName } from '@/utils/personName.js';
 import { useResponsiveLayout } from '@/composables/useResponsiveLayout.js';
 import { useMobileTableView } from '@/composables/useMobileTableView.js';
 import { useViewModePreference } from '@/composables/useViewModePreference.js';
+import { useHeightTransition } from '@/composables/useHeightTransition.js';
 
 import InfraManagerCallsMe from '@/components/InfraManager/InfraManagerCallsMe.vue';
 import CreateRequest from '@/components/InfraManager/CreateRequest.vue';
 import AsyncState from '@/components/Utils/AsyncState.vue';
 import { requestMocks, USE_MOCK_DATA } from '@/config/mockRuntime.js';
 
+const DEFAULT_STATUSES = ['Инициирована', 'Открыта', 'Зарегистрирована', 'Ожидает'];
+const FILTER_KEYS = ['number', 'callSummaryName', 'serviceName', 'priorityId', 'entityStateNames'];
+
+const parseArrayQuery = (value) => {
+    if (Array.isArray(value)) return value;
+    return value ? [value] : [];
+};
+
 const loading = ref(true);
 const requestsLoadError = ref(false);
-const calls = ref([]);  // Все загруженные заявки
-const currentPage = ref(1);  // Текущая страница
-const rowsPerPage = ref(12);  // Количество строк на странице
-const totalRecords = ref(0);  // Общее количество заявок
-const totalPages = ref(0);
+const calls = ref([]);
+const currentPage = ref(1);
+const rowsPerPage = ref(12);
+const totalRecords = ref(0);
 const loadedPages = ref(10);
 
 const route = useRoute();
 const router = useRouter();
 const { isPhone } = useResponsiveLayout();
 const { viewMode, setViewMode } = useViewModePreference('requests', 'cards');
-
-const toggleViewMode = () => {
-    setViewMode(viewMode.value === 'cards' ? 'table' : 'cards');
-};
+const { onBeforeEnter, onEnter, onAfterEnter, onLeave, onAfterLeave } = useHeightTransition();
 
 const serviceOptions = ref([]);
 const priorityOptions = ref([]);
@@ -292,7 +529,7 @@ const rowsPerPageOptions = [
 const {
     firstRowIndex,
     currentPageItems: currentPageCalls,
-    showMobileFilters,
+    showMobileFilters: showFilters,
 } = useMobileTableView({
     items: calls,
     currentPage,
@@ -300,8 +537,8 @@ const {
     isPhone,
 });
 
-const getStatusSeverity = getInfraStatusSeverity;
-const getStatusIcon = getInfraStatusIcon;
+const displayMode = computed(() => (isPhone.value ? 'table' : viewMode.value));
+
 const formatUTCToOmsk = formatDateOmskFromUtcString;
 
 const formatUtcFields = (obj) => {
@@ -321,11 +558,19 @@ const formatUtcFields = (obj) => {
     return obj;
 };
 
+const normalizeCalls = (entities) => {
+    const list = Array.isArray(entities) ? entities : [];
+    return formatUtcFields(list).map((call, index) => ({
+        ...call,
+        registeredAtShort: formatDateOmskShortFromUtcString(list[index]?.utcDateRegistered),
+    }));
+};
+
 const lastCreatedId = ref(null);
 
 const getMockCalls = () => requestMocks.filter((call) => {
-    const matchesNumber = !filters.number || String(call.number).toLowerCase().includes(String(filters.number).toLowerCase());
-    const matchesSummary = !filters.callSummaryName || call.callSummaryName.toLowerCase().includes(String(filters.callSummaryName).toLowerCase());
+    const matchesNumber = !filters.number || String(call.number || '').toLowerCase().includes(String(filters.number).toLowerCase());
+    const matchesSummary = !filters.callSummaryName || (call.callSummaryName || '').toLowerCase().includes(String(filters.callSummaryName).toLowerCase());
     const matchesPriority = !filters.priorityId || call.priorityId === filters.priorityId;
     const matchesState = !filters.entityStateNames?.length || filters.entityStateNames.includes(call.entityStateName);
     const matchesService = !filters.serviceName?.length || filters.serviceName.includes(call.serviceName);
@@ -339,10 +584,9 @@ const fetchCalls = async (highlightId = null) => {
         requestsLoadError.value = false;
 
         if (USE_MOCK_DATA) {
-            calls.value = formatUtcFields(getMockCalls());
+            calls.value = normalizeCalls(getMockCalls());
             totalRecords.value = calls.value.length;
-            totalPages.value = Math.max(1, Math.ceil(totalRecords.value / rowsPerPage.value));
-            loadedPages.value = totalPages.value;
+            loadedPages.value = Math.max(1, Math.ceil(totalRecords.value / rowsPerPage.value));
             loading.value = false;
             return;
         }
@@ -358,9 +602,8 @@ const fetchCalls = async (highlightId = null) => {
         });
 
         if (response.data?.entities) {
-            calls.value = formatUtcFields(response.data.entities);
+            calls.value = normalizeCalls(response.data.entities);
             totalRecords.value = response.data.countAllEntities;
-            totalPages.value = response.data.countAllPages;
             loadedPages.value = 5;
             if (firstRowIndex.value >= totalRecords.value) {
                 currentPage.value = 1;
@@ -369,7 +612,6 @@ const fetchCalls = async (highlightId = null) => {
 
         if (highlightId) {
             lastCreatedId.value = highlightId;
-            console.debug(lastCreatedId.value);
             setTimeout(() => {
                 lastCreatedId.value = null;
             }, 5000);
@@ -393,10 +635,11 @@ const loadMorePages = async () => {
                 pageSize: rowsPerPage.value * 5,
                 ...filters
             },
+            paramsSerializer: (params) => qs.stringify(params, { arrayFormat: 'repeat' })
         });
 
         if (response.data?.entities) {
-            calls.value.push(...formatUtcFields(response.data.entities));
+            calls.value.push(...normalizeCalls(response.data.entities));
             loadedPages.value += 5;
         }
     } catch (error) {
@@ -404,14 +647,24 @@ const loadMorePages = async () => {
     }
 };
 
-// При изменении страницы
-const onPage = async (event) => {
-    currentPage.value = event.page + 1;
-    rowsPerPage.value = event.rows;
+const pageCount = computed(() => Math.max(1, Math.ceil(totalRecords.value / rowsPerPage.value)));
+const rangeStart = computed(() => (totalRecords.value ? firstRowIndex.value + 1 : 0));
+const rangeEnd = computed(() => (
+    totalRecords.value
+        ? Math.min(firstRowIndex.value + currentPageCalls.value.length, totalRecords.value)
+        : 0
+));
 
-    if ((currentPage.value >= loadedPages.value - 1 &&
-            calls.value.length != totalRecords.value) ||
-            (currentPage.value === loadedPages.value && calls.value.length != totalRecords.value)) {
+const goToPage = async (page) => {
+    const target = Math.min(Math.max(1, page), pageCount.value);
+    if (target === currentPage.value) return;
+
+    currentPage.value = target;
+
+    if (
+        (target >= loadedPages.value - 1 && calls.value.length !== totalRecords.value) ||
+        (target === loadedPages.value && calls.value.length !== totalRecords.value)
+    ) {
         await loadMorePages();
     }
 };
@@ -421,12 +674,17 @@ const onRowsPerPageChange = async () => {
     await fetchCalls();
 };
 
+const setRowsPerPage = (value) => {
+    if (rowsPerPage.value === value) return;
+    rowsPerPage.value = value;
+    onRowsPerPageChange();
+};
+
 const fetchFilterOptions = async () => {
     if (USE_MOCK_DATA) {
         const mockCalls = requestMocks;
         serviceOptions.value = [...new Set(mockCalls.map((call) => call.serviceName))].map((service) => ({ label: service, value: service }));
         priorityOptions.value = [
-            { id: '', name: 'Все' },
             { id: 'high', name: 'Высокий' },
             { id: 'medium', name: 'Средний' },
             { id: 'low', name: 'Низкий' },
@@ -443,10 +701,7 @@ const fetchFilterOptions = async () => {
         ]);
 
         serviceOptions.value = services.data.map(service => ({ label: service, value: service }));
-        priorityOptions.value = [
-            { id: '', name: 'Все' },
-            ...priorities.data
-        ]
+        priorityOptions.value = priorities.data;
         stateOptions.value = states.data.map(state => ({ label: state, value: state }));
     } catch (error) {
         console.debug('Ошибка загрузки данных для фильтров: ', error);
@@ -456,44 +711,152 @@ const fetchFilterOptions = async () => {
 const filters = reactive({
     number: route.query.number || '',
     callSummaryName: route.query.callSummaryName || '',
-    serviceName: route.query.serviceName ? route.query.serviceName.split(',') : [],
+    serviceName: parseArrayQuery(route.query.serviceName),
     priorityId: route.query.priorityId || '',
-    entityStateNames: route.query.entityStateNames || ['Инициирована', 'Открыта', 'Зарегистрирована', 'Ожидает']
+    entityStateNames: parseArrayQuery(route.query.entityStateNames).length
+        ? parseArrayQuery(route.query.entityStateNames)
+        : [...DEFAULT_STATUSES],
 });
 
-const debouncedUpdateQuery = debounce((key, value) => {
+const searchQuery = ref(route.query.number || route.query.callSummaryName || '');
+
+const debouncedPushFilters = debounce(() => {
     const query = { ...route.query };
 
-    if (value && value.length !== 0) {
-        if (Array.isArray(value)) {
-            query[key] = value;
+    FILTER_KEYS.forEach((key) => {
+        const value = filters[key];
+        const isEmpty = value === '' || value === null || value === undefined
+            || (Array.isArray(value) && value.length === 0);
+
+        if (isEmpty) {
+            delete query[key];
         } else {
             query[key] = value;
         }
-    } else {
-        delete query[key];
-    }
+    });
 
     router.push({ query });
-}, 750);
+}, 500);
 
-const clearMobileFilters = async () => {
-    debouncedUpdateQuery.cancel();
+const isDefaultStatusFilter = computed(() => (
+    filters.entityStateNames.length === DEFAULT_STATUSES.length
+    && DEFAULT_STATUSES.every((status) => filters.entityStateNames.includes(status))
+));
 
+const hasActiveFilters = computed(() => Boolean(
+    filters.number
+    || filters.callSummaryName
+    || filters.priorityId
+    || filters.serviceName.length
+    || !isDefaultStatusFilter.value
+));
+
+const activeFilterCount = computed(() => {
+    let count = 0;
+    if (filters.number) count += 1;
+    if (filters.callSummaryName) count += 1;
+    if (filters.priorityId) count += 1;
+    if (filters.serviceName.length) count += 1;
+    if (!isDefaultStatusFilter.value) count += 1;
+    return count;
+});
+
+const statusCounts = computed(() => {
+    const counts = {};
+    calls.value.forEach((call) => {
+        if (!call.entityStateName) return;
+        counts[call.entityStateName] = (counts[call.entityStateName] || 0) + 1;
+    });
+    return counts;
+});
+
+const showStatusCounts = computed(() => (
+    totalRecords.value > 0 && calls.value.length >= totalRecords.value
+));
+
+const toggleFilters = () => {
+    showFilters.value = !showFilters.value;
+};
+
+const handleFilterInput = (key, value) => {
+    filters[key] = value;
     currentPage.value = 1;
+    debouncedPushFilters();
+};
+
+const searchLooksLikeNumber = (value) => /^[^\d]{0,4}\d+$/.test(value);
+
+const applySearch = (value) => {
+    const query = (value || '').trim();
+    searchQuery.value = value || '';
+    const asNumber = query.length > 0 && searchLooksLikeNumber(query);
+
+    filters.number = asNumber ? query : '';
+    filters.callSummaryName = query && !asNumber ? query : '';
+    currentPage.value = 1;
+    debouncedPushFilters();
+};
+
+const isStatusActive = (status) => (
+    !filters.entityStateNames.length || filters.entityStateNames.includes(status)
+);
+
+const isPriorityActive = (priorityId) => (
+    !filters.priorityId || filters.priorityId === priorityId
+);
+
+const isServiceActive = (service) => (
+    !filters.serviceName.length || filters.serviceName.includes(service)
+);
+
+const toggleStatus = (status) => {
+    const current = filters.entityStateNames;
+    const next = current.includes(status)
+        ? current.filter((item) => item !== status)
+        : [...current, status];
+
+    handleFilterInput('entityStateNames', next);
+};
+
+const selectAllStatuses = () => {
+    handleFilterInput('entityStateNames', []);
+};
+
+const selectAllPriorities = () => {
+    handleFilterInput('priorityId', '');
+};
+
+const selectPriority = (priorityId) => {
+    handleFilterInput('priorityId', filters.priorityId === priorityId ? '' : priorityId);
+};
+
+const toggleService = (service) => {
+    const current = filters.serviceName;
+    const next = current.includes(service)
+        ? current.filter((item) => item !== service)
+        : [...current, service];
+
+    handleFilterInput('serviceName', next);
+};
+
+const selectAllServices = () => {
+    handleFilterInput('serviceName', []);
+};
+
+const resetFilters = async () => {
+    debouncedPushFilters.cancel();
+
+    searchQuery.value = '';
     filters.number = '';
     filters.callSummaryName = '';
     filters.serviceName = [];
     filters.priorityId = '';
-    filters.entityStateNames = [];
+    filters.entityStateNames = [...DEFAULT_STATUSES];
+    currentPage.value = 1;
 
-    const filterKeys = ['number', 'callSummaryName', 'serviceName', 'priorityId', 'entityStateNames'];
     const query = { ...route.query };
-    const hadFilterKeys = filterKeys.some((key) => key in query);
-
-    filterKeys.forEach((key) => {
-        delete query[key];
-    });
+    const hadFilterKeys = FILTER_KEYS.some((key) => key in query);
+    FILTER_KEYS.forEach((key) => delete query[key]);
 
     if (hadFilterKeys) {
         await router.replace({ query });
@@ -502,14 +865,39 @@ const clearMobileFilters = async () => {
     }
 };
 
-// Обновление query при входе
-const handleFilterInput = (key, value) => {
-    filters[key] = value;
-    currentPage.value = 1;
-    debouncedUpdateQuery(key, value);
+const statusTone = (status) => {
+    switch (status) {
+        case 'Открыта':
+            return 'open';
+        case 'Зарегистрирована':
+            return 'registered';
+        case 'Ожидает':
+            return 'waiting';
+        case 'Закрыта':
+            return 'closed';
+        case 'Инициирована':
+            return 'initiated';
+        default:
+            return 'neutral';
+    }
 };
 
-watch (
+const priorityTone = (priority) => {
+    switch (priority) {
+        case 'Высокий':
+            return 'high';
+        case 'Средний':
+            return 'medium';
+        case 'Низкий':
+            return 'low';
+        default:
+            return 'none';
+    }
+};
+
+const getRegisteredAt = (call) => call.registeredAtShort || call.utcDateRegistered || '';
+
+watch(
     () => route.query,
     async () => {
         await fetchCalls();
@@ -517,7 +905,7 @@ watch (
     { immediate: true }
 );
 
-const callDetailsRef = ref(null); // Ссылка на дочерний компонент InfraManagerCalls
+const callDetailsRef = ref(null);
 const createRequestRef = ref(null);
 const shouldOpenCreateModal = ref(false);
 
@@ -545,10 +933,6 @@ const openCallDetails = (id) => {
     });
 };
 
-const onTableRowClick = ({ data } = {}) => {
-    if (data?.id) openCallDetails(data.id);
-};
-
 const clearCallDetailsQuery = () => {
     if (!route.query.callId) return;
 
@@ -556,6 +940,7 @@ const clearCallDetailsQuery = () => {
     delete query.callId;
     router.replace({ query });
 };
+
 const openCreateModal = () => { createRequestRef.value?.openModal?.(); };
 
 watch(
@@ -603,309 +988,1181 @@ onMounted(() => {
     display: flex;
     flex-direction: column;
     box-sizing: border-box;
-    height: 100dvh;
+    min-height: 100dvh;
 }
 .content-wrap {
-    flex-grow: 1;
-    align-content: center;
-    padding: var(--app-page-padding-y) var(--app-page-padding-x) 1rem;
+    flex: 1 1 auto;
+    box-sizing: border-box;
+    min-height: 0;
+    padding: var(--app-page-padding-y) var(--app-page-padding-x);
     color: var(--p-text-color);
-    transition: all 0.5s;
-    height: 100%;
-}
-.pi {
-    font-size: 2rem;
-}
-.search {
-    border-radius: 12px;
-    font-size: 18px;
-    transition: all 0.5s;
-}
-.skeleton-table {
-    border-radius: 12px;
-    background-color: var(--p-grey-3);
 }
 
 .requests-layout {
+    --req-border: color-mix(in srgb, var(--p-text-color) 10%, transparent);
+    --req-border-strong: color-mix(in srgb, var(--p-text-color) 18%, transparent);
+    --req-muted: color-mix(in srgb, var(--p-text-color) 58%, transparent);
+    --req-surface: var(--p-bg-color-1);
+    --req-surface-muted: var(--p-bg-color-2);
+    --req-hover: color-mix(in srgb, var(--p-primary-color) 5%, var(--p-bg-color-1));
+    --req-radius: 14px;
+
+    --req-gap: 1rem;
+
     display: flex;
     flex-direction: column;
-    gap: 1rem;
+    gap: var(--req-gap);
+    max-width: 100rem;
+    margin: 0 auto;
 }
 
 .requests-toolbar {
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
-    gap: 0.75rem;
+    gap: 1rem;
+    flex-wrap: wrap;
+}
+
+.requests-title {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    margin: 0;
+    font-size: 1.55rem;
+    font-weight: 650;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+}
+
+.requests-count {
+    display: inline-grid;
+    place-items: center;
+    min-width: 1.55rem;
+    height: 1.55rem;
+    padding: 0 0.45rem;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--p-primary-color) 12%, transparent);
+    color: var(--p-primary-color);
+    font-size: 0.78rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
 }
 
 .requests-subtitle {
-    margin: 0.35rem 0 0;
-    color: var(--p-text-muted-color, var(--p-grey-2));
-    font-size: 0.92rem;
+    margin: 0.3rem 0 0;
+    color: var(--req-muted);
+    font-size: 0.9rem;
 }
 
 .requests-toolbar-actions {
     display: flex;
+    align-items: center;
     gap: 0.5rem;
-    flex-shrink: 0;
+    flex-wrap: wrap;
+}
+
+.requests-search {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    width: clamp(14rem, 24vw, 22rem);
+    height: 2.55rem;
+    padding: 0 0.75rem;
+    border: 1px solid var(--req-border);
+    border-radius: 10px;
+    background: var(--req-surface);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.requests-search:focus-within {
+    border-color: var(--p-primary-color);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--p-primary-color) 14%, transparent);
+}
+
+.requests-search > i {
+    color: var(--req-muted);
+    font-size: 0.88rem;
+}
+
+.requests-search :deep(.p-inputtext) {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    font-size: 0.9rem;
+}
+
+.requests-search :deep(.p-inputtext:enabled:focus) {
+    box-shadow: none;
+}
+
+.requests-search-clear {
+    display: grid;
+    place-items: center;
+    width: 1.35rem;
+    height: 1.35rem;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--req-surface-muted);
+    color: var(--req-muted);
+    cursor: pointer;
+}
+
+.requests-search-clear:hover {
+    color: var(--p-text-color);
+}
+
+.requests-search-clear i {
+    font-size: 0.62rem;
+}
+
+.view-switch {
+    position: relative;
+    display: inline-flex;
+    gap: 0.15rem;
+    padding: 0.2rem;
+    border: 1px solid var(--req-border);
+    border-radius: 10px;
+    background: var(--req-surface-muted);
+}
+
+.view-switch::before {
+    content: '';
+    position: absolute;
+    top: 0.2rem;
+    left: 0.2rem;
+    width: 2.1rem;
+    height: 2.1rem;
+    border-radius: 8px;
+    background: var(--p-bg-color-1);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.view-switch[data-active='table']::before {
+    transform: translateX(calc(2.1rem + 0.15rem));
+}
+
+.view-switch-btn {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: 2.1rem;
+    height: 2.1rem;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--req-muted);
+    cursor: pointer;
+    transition: color 0.18s ease;
+}
+
+.view-switch-btn i {
+    font-size: 0.86rem;
+}
+
+.view-switch-btn:hover {
+    color: var(--p-text-color);
+}
+
+.view-switch-btn.active {
+    color: var(--p-primary-color);
+}
+
+.requests-filter-wrap {
+    position: relative;
+    display: inline-flex;
+}
+
+.requests-filter-badge {
+    position: absolute;
+    top: -0.3rem;
+    right: -0.3rem;
+    display: grid;
+    place-items: center;
+    min-width: 1.05rem;
+    height: 1.05rem;
+    padding: 0 0.22rem;
+    border-radius: 999px;
+    background: var(--p-primary-color);
+    color: var(--p-primary-contrast-color, #fff);
+    font-size: 0.62rem;
+    font-weight: 700;
+    line-height: 1;
+    pointer-events: none;
+}
+
+.requests-icon-btn {
+    width: 2.55rem;
+    height: 2.55rem;
+    padding: 0;
+}
+
+.requests-create {
+    height: 2.55rem;
+}
+
+.requests-controls {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-width: 0;
+}
+
+.requests-status-filter {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-width: 0;
+    overflow-x: auto;
+    padding-bottom: 0.1rem;
+    scrollbar-width: none;
+}
+
+.requests-status-filter::-webkit-scrollbar {
+    display: none;
+}
+
+.status-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.38rem 0.7rem;
+    border: 1px solid var(--req-border);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--req-muted);
+    font-size: 0.79rem;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+.status-chip:hover {
+    background: var(--req-surface-muted);
+    color: var(--p-text-color);
+}
+
+.status-chip.active {
+    border-color: color-mix(in srgb, var(--status-color, var(--p-primary-color)) 45%, transparent);
+    background: color-mix(in srgb, var(--status-color, var(--p-primary-color)) 12%, transparent);
+    color: var(--status-color, var(--p-primary-color));
+}
+
+.status-chip-count {
+    font-size: 0.7rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    opacity: 0.7;
+}
+
+.requests-body {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.requests-filters-collapse {
+    min-height: 0;
+    margin-bottom: var(--req-gap);
+}
+
+.requests-filters-expand-enter-active,
+.requests-filters-expand-leave-active {
+    overflow: hidden;
+    transition:
+        height 0.28s cubic-bezier(0.4, 0, 0.2, 1),
+        margin-bottom 0.28s cubic-bezier(0.4, 0, 0.2, 1),
+        opacity 0.2s ease;
+}
+
+.requests-filters-expand-enter-from,
+.requests-filters-expand-leave-to {
+    margin-bottom: 0;
+    opacity: 0;
 }
 
 .requests-filters {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(clamp(200px, 30vw, 280px), 1fr));
-    align-items: start;
-    gap: 0.75rem;
-    padding: 1rem;
-    border-radius: 18px;
-    border: 1px solid rgba(var(--p-blue-500-rgb), 0.12);
-    background: linear-gradient(
-        180deg,
-        rgba(var(--p-blue-500-rgb), 0.04),
-        rgba(255, 255, 255, 0)
-    );
-    min-width: 0;
-}
-.requests-filters > * {
-    min-width: 0;
-}
-.requests-filters :deep(.p-multiselect),
-.requests-filters :deep(.p-select),
-.requests-filters :deep(.p-inputtext) {
-    width: 100%;
-}
-/* MultiSelect с чипами: в покое — одна строка с многоточием,
-   при фокусе/раскрытии — перенос по контенту. */
-.requests-filters :deep(.p-multiselect:not(.p-inputwrapper-focus) .p-multiselect-label) {
-    display: block;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-.requests-filters :deep(.p-multiselect:not(.p-inputwrapper-focus) .p-multiselect-chip-item) {
-    margin-inline-end: 0.25rem;
-}
-.requests-filters :deep(.p-multiselect.p-inputwrapper-focus .p-multiselect-label) {
     display: flex;
-    flex-wrap: wrap;
-    white-space: normal;
-    overflow: visible;
-    text-overflow: clip;
+    flex-direction: column;
+    gap: 0.85rem;
+    padding: 1rem 1.1rem;
+    border: 1px solid var(--req-border);
+    border-radius: var(--req-radius);
+    background: var(--req-surface-muted);
 }
 
-.requests-filter-actions {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 0.75rem;
+.requests-filters-head {
+    display: flex;
     align-items: center;
-    grid-column: 1 / -1;
-}
-
-.requests-summary {
-    display: flex;
     justify-content: space-between;
     gap: 0.75rem;
-    font-size: 0.92rem;
-    color: var(--p-text-muted-color, var(--p-grey-2));
+}
+
+.requests-filters-title {
+    font-size: 0.82rem;
+    font-weight: 650;
+    letter-spacing: -0.01em;
+}
+
+.requests-filters-head :deep(.p-button) {
+    margin-right: -0.4rem;
+}
+
+.requests-filters-grid {
+    display: grid;
+    grid-template-columns: minmax(0, auto) minmax(0, 1fr);
+    align-items: start;
+    gap: 1.15rem;
+}
+
+.filter-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    min-width: 0;
+}
+
+.filter-label {
+    color: var(--req-muted);
+    font-size: 0.7rem;
+    font-weight: 650;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+
+.filter-chip-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    min-width: 0;
+}
+
+.filter-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.38rem 0.7rem;
+    border: 1px solid var(--req-border);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--req-muted);
+    font-size: 0.79rem;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+.filter-chip:hover {
+    background: var(--req-surface-muted);
+    color: var(--p-text-color);
+}
+
+.filter-chip.active {
+    border-color: color-mix(in srgb, var(--priority-color, var(--p-primary-color)) 45%, transparent);
+    background: color-mix(in srgb, var(--priority-color, var(--p-primary-color)) 12%, transparent);
+    color: var(--priority-color, var(--p-primary-color));
+}
+
+.status-chip--all,
+.filter-chip--all {
+    background: var(--req-surface-muted);
+    color: var(--req-muted);
+}
+
+.requests-results {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    min-height: 8rem;
+}
+
+.requests-results.is-refreshing .requests-card-list,
+.requests-results.is-refreshing .requests-list {
+    opacity: 0.72;
+    transition: opacity 0.15s ease;
+}
+
+.requests-progress {
+    position: relative;
+    height: 2px;
+    overflow: hidden;
+    border-radius: 2px;
+    background: color-mix(in srgb, var(--p-primary-color) 12%, transparent);
+}
+
+.requests-progress::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: -35%;
+    width: 35%;
+    border-radius: 2px;
+    background: var(--p-primary-color);
+    animation: requests-progress 1.1s ease-in-out infinite;
+}
+
+@keyframes requests-progress {
+    0% { left: -35%; }
+    100% { left: 100%; }
 }
 
 .requests-card-list {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(clamp(260px, 45vw, 340px), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
     gap: 0.85rem;
 }
 
-.requests-card {
+.request-card {
     display: flex;
     flex-direction: column;
-    gap: 0.9rem;
-    padding: 1rem;
-    border-radius: 18px;
-    border: 1px solid rgba(var(--p-blue-500-rgb), 0.14);
-    background: linear-gradient(
-        180deg,
-        rgba(var(--p-blue-500-rgb), 0.05),
-        rgba(255, 255, 255, 0)
-    );
-    box-shadow: 0 10px 28px rgba(15, 23, 42, 0.06);
-    cursor: pointer;
-    transition: box-shadow 0.2s ease, transform 0.2s ease;
-}
-.requests-card:hover {
-    box-shadow: 0 14px 34px rgba(15, 23, 42, 0.1);
-    transform: translateY(-2px);
-}
-
-.requests-card-head,
-.requests-card-number {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
-}
-
-.requests-card-number {
-    justify-content: flex-start;
-}
-
-.requests-card-number .pi {
-    font-size: 1.3rem;
-}
-
-.requests-card-row {
-    display: flex;
-    flex-direction: column;
-    gap: 0.28rem;
-}
-
-.requests-card-label {
-    font-size: 0.75rem;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: var(--p-text-muted-color, var(--p-grey-2));
-}
-
-.requests-card-value {
-    color: var(--p-text-color);
-    line-height: 1.45;
-}
-
-.requests-card-summary {
-    font-weight: 600;
-    font-size: 1.02rem;
-    line-height: 1.35;
-    color: var(--p-text-color);
-}
-
-.requests-card-fields {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-}
-
-.requests-card-field {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
+    gap: 0.65rem;
     min-width: 0;
+    padding: 1.25rem 1rem;
+    border: 1px solid var(--req-border);
+    border-left: 3px solid var(--status-color, var(--req-border));
+    border-radius: var(--req-radius);
+    background: var(--req-surface);
+    cursor: pointer;
+    transition: border-color 0.16s ease, background-color 0.16s ease;
 }
 
-.requests-card-field-label {
-    flex: 0 0 auto;
-    color: var(--p-text-muted-color, var(--p-grey-2));
-    font-size: 0.85rem;
+.request-card:hover {
+    border-color: color-mix(in srgb, var(--p-primary-color) 42%, var(--req-border));
+    border-left-color: var(--status-color, var(--req-border));
+    background: var(--req-hover);
+}
+
+.request-card:focus-visible {
+    outline: 2px solid var(--p-primary-color);
+    outline-offset: 2px;
+}
+
+.request-card.is-removed,
+.request-row.is-removed {
+    opacity: 0.5;
+}
+
+.request-card.is-new,
+.request-row.is-new {
+    animation: request-new 5s ease forwards;
+}
+
+@keyframes request-new {
+    0%, 30% {
+        border-color: var(--p-primary-color);
+        box-shadow: 0 0 0 3px color-mix(in srgb, var(--p-primary-color) 16%, transparent);
+    }
+    100% {
+        border-color: var(--req-border);
+        box-shadow: 0 0 0 0 transparent;
+    }
+}
+
+.request-card-top {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    flex-wrap: wrap;
+}
+
+.request-number {
+    color: var(--req-muted);
+    font-size: 0.8rem;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
     white-space: nowrap;
 }
-.requests-card-field-label::after {
-    content: ':';
-}
 
-.requests-card-field-chip {
-    flex: 0 1 auto;
-    min-width: 0;
-    max-width: 100%;
+.request-date {
     display: inline-flex;
     align-items: center;
-    padding: 0.32rem 0.7rem;
-    border-radius: 999px;
-    background: rgba(var(--p-blue-500-rgb), 0.08);
-    font-size: 0.82rem;
-    line-height: 1.3;
+    gap: 0.28rem;
+    color: var(--req-muted);
+    font-size: 0.74rem;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.request-date i {
+    font-size: 0.7rem;
+}
+
+.status-dot {
+    width: 0.42rem;
+    height: 0.42rem;
+    flex: 0 0 auto;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+.status-open { --status-color: #1660c9; }
+.status-registered { --status-color: #9a5b00; }
+.status-waiting { --status-color: #6247c7; }
+.status-closed { --status-color: #157347; }
+.status-initiated { --status-color: #0e7490; }
+.status-neutral { --status-color: #5b6573; }
+
+:global(.p-dark) .status-open { --status-color: #7cb3ff; }
+:global(.p-dark) .status-registered { --status-color: #f0b45c; }
+:global(.p-dark) .status-waiting { --status-color: #b7a6ff; }
+:global(.p-dark) .status-closed { --status-color: #6fd39a; }
+:global(.p-dark) .status-initiated { --status-color: #67e8f9; }
+:global(.p-dark) .status-neutral { --status-color: #aab4c0; }
+
+.request-card-title {
+    display: -webkit-box;
+    overflow: hidden;
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.35;
+    letter-spacing: -0.01em;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
+.request-card-desc {
+    display: -webkit-box;
+    overflow: hidden;
+    margin: 0;
+    color: var(--req-muted);
+    font-size: 0.85rem;
+    line-height: 1.45;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
+.request-card-meta {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    flex-wrap: wrap;
+    margin-top: auto;
+}
+
+.request-meta-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.32rem;
+    min-width: 0;
+    padding: 0.24rem 0.5rem;
+    border-radius: 7px;
+    background: var(--req-surface-muted);
+    color: var(--req-muted);
+    font-size: 0.74rem;
+    font-weight: 550;
+}
+
+.request-meta-item i {
+    font-size: 0.7rem;
+}
+
+.request-card-foot {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding-top: 0.65rem;
+    border-top: 1px solid var(--req-border);
+}
+
+.request-priority {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.36rem;
+    color: var(--priority-color);
+    font-size: 0.78rem;
+    font-weight: 650;
+    white-space: nowrap;
+}
+
+.priority-dot {
+    width: 0.42rem;
+    height: 0.42rem;
+    flex: 0 0 auto;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+.priority-high { --priority-color: #c62828; }
+.priority-medium { --priority-color: #9a5b00; }
+.priority-low { --priority-color: #157347; }
+.priority-none { --priority-color: var(--req-muted); }
+
+:global(.p-dark) .priority-high { --priority-color: #ff8a80; }
+:global(.p-dark) .priority-medium { --priority-color: #f0b45c; }
+:global(.p-dark) .priority-low { --priority-color: #6fd39a; }
+
+.request-executor {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.38rem;
+    min-width: 0;
+    margin-left: auto;
+}
+
+.person-avatar {
+    display: inline-grid;
+    place-items: center;
+    width: 1.35rem;
+    height: 1.35rem;
+    flex: 0 0 auto;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--p-primary-color) 14%, transparent);
+    color: var(--p-primary-color);
+    font-size: 0.6rem;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+}
+
+.request-executor-name {
+    overflow: hidden;
+    max-width: 10rem;
+    color: var(--req-muted);
+    font-size: 0.78rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.request-card-chevron {
+    margin-left: 0.1rem;
+    color: var(--req-muted);
+    font-size: 0.8rem;
+    transition: transform 0.16s ease, color 0.16s ease;
+}
+
+.request-card:hover .request-card-chevron {
+    transform: translateX(2px);
+    color: var(--p-primary-color);
+}
+
+.request-card--skeleton {
+    cursor: default;
+    gap: 0.7rem;
+}
+
+.request-card--skeleton:hover {
+    border-color: var(--req-border);
+    background: var(--req-surface);
+}
+
+.request-row--skeleton {
+    cursor: default;
+}
+
+.request-row--skeleton:hover {
+    border-color: var(--req-border);
+    border-left-color: var(--status-color, var(--req-border));
+    background: var(--req-surface);
+}
+
+.request-row--skeleton .request-row-main {
+    gap: 0.34rem;
+}
+
+.requests-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+}
+
+.request-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(8rem, 11rem) 1rem;
+    align-items: center;
+    gap: 1.15rem;
+    min-width: 0;
+    padding: 0.85rem 1rem;
+    border: 1px solid var(--req-border);
+    border-left: 3px solid var(--status-color, var(--req-border));
+    border-radius: 12px;
+    background: var(--req-surface);
+    cursor: pointer;
+    transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.request-row:hover {
+    border-color: color-mix(in srgb, var(--p-primary-color) 42%, var(--req-border));
+    border-left-color: var(--status-color, var(--req-border));
+    background: var(--req-hover);
+}
+
+.request-row:focus-visible {
+    outline: 2px solid var(--p-primary-color);
+    outline-offset: 2px;
+}
+
+.request-row-main {
+    display: flex;
+    flex-direction: column;
+    gap: 0.18rem;
+    min-width: 0;
+}
+
+.request-row-top {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+
+.request-row-top .request-number {
+    font-size: 0.74rem;
+}
+
+.request-row-title {
+    overflow: hidden;
+    margin: 0;
+    font-size: 0.95rem;
+    font-weight: 600;
+    line-height: 1.35;
+    letter-spacing: -0.01em;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.request-row-desc {
+    overflow: hidden;
+    margin: 0;
+    color: var(--req-muted);
+    font-size: 0.8rem;
+    line-height: 1.4;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.request-row-service {
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--req-muted);
+    font-size: 0.78rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.request-row-service i {
+    flex: 0 0 auto;
+    font-size: 0.68rem;
+}
+
+.request-row-meta {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    min-width: 0;
+    flex-wrap: wrap;
+}
+
+.request-row-meta .request-priority {
+    flex: 0 0 auto;
+}
+
+.request-row-executor {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.42rem;
+    max-width: 13rem;
+    min-width: 0;
+}
+
+.request-row-executor .request-executor-name {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
-.requests-empty-state {
-    padding: 2rem 1rem;
+.request-row-chevron {
+    color: var(--req-muted);
+    font-size: 0.8rem;
+    transition: transform 0.16s ease, color 0.16s ease;
+}
+
+.request-row:hover .request-row-chevron {
+    transform: translateX(2px);
+    color: var(--p-primary-color);
+}
+
+.request-docs {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
+    color: var(--req-muted);
+    font-size: 0.72rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.request-docs i {
+    font-size: 0.68rem;
+}
+
+.requests-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+    padding-top: 0.15rem;
+}
+
+.requests-range {
+    color: var(--req-muted);
+    font-size: 0.81rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.requests-pager {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+.pager-btn {
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    border: 1px solid var(--req-border);
+    border-radius: 8px;
+    background: var(--req-surface);
+    color: var(--p-text-color);
+    cursor: pointer;
+    transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.pager-btn i {
+    font-size: 0.76rem;
+}
+
+.pager-btn:hover:not(:disabled) {
+    border-color: var(--p-primary-color);
+    color: var(--p-primary-color);
+}
+
+.pager-btn:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
+.requests-page-label {
+    min-width: 4rem;
+    color: var(--req-muted);
+    font-size: 0.81rem;
+    font-variant-numeric: tabular-nums;
     text-align: center;
-    border-radius: 18px;
-    border: 1px dashed rgba(var(--p-blue-500-rgb), 0.18);
-    color: var(--p-text-muted-color, var(--p-grey-2));
 }
 
-.requests-paginator {
-    padding-bottom: var(--app-mobile-bottom-offset);
+.requests-page-size {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    color: var(--req-muted);
+    font-size: 0.79rem;
 }
 
-.clamp-2 {
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
+.requests-page-size-label {
+    white-space: nowrap;
 }
 
-@media (max-width: 768px) {
-    .content {
-        min-height: calc(100dvh - 4.5rem);
-    }
+.page-size-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.1rem;
+    padding: 0.15rem;
+    border: 1px solid var(--req-border);
+    border-radius: 9px;
+    background: var(--req-surface-muted);
+}
 
-    .requests-toolbar,
-    .requests-card-head {
-        flex-direction: column;
-        align-items: flex-start;
-    }
+.page-size-option {
+    min-width: 1.75rem;
+    height: 1.7rem;
+    padding: 0 0.35rem;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--req-muted);
+    font-size: 0.76rem;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
 
+.page-size-option:hover {
+    color: var(--p-text-color);
+}
+
+.page-size-option.active {
+    background: var(--p-bg-color-1);
+    color: var(--p-primary-color);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+.requests-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    padding: 3rem 1.5rem;
+    border: 1px dashed var(--req-border-strong);
+    border-radius: var(--req-radius);
+    background: var(--req-surface);
+    text-align: center;
+}
+
+.requests-empty-icon {
+    display: grid;
+    place-items: center;
+    width: 3rem;
+    height: 3rem;
+    margin-bottom: 0.35rem;
+    border-radius: var(--req-radius);
+    background: color-mix(in srgb, var(--p-primary-color) 11%, transparent);
+    color: var(--p-primary-color);
+}
+
+.requests-empty-icon i {
+    font-size: 1.25rem;
+}
+
+.requests-empty strong {
+    font-size: 1rem;
+}
+
+.requests-empty > span {
+    max-width: 26rem;
+    color: var(--req-muted);
+    font-size: 0.85rem;
+    line-height: 1.45;
+}
+
+.requests-empty-actions {
+    display: flex;
+    justify-content: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    margin-top: 0.65rem;
+}
+
+@media (max-width: 900px) {
     .requests-toolbar-actions {
         width: 100%;
         justify-content: flex-end;
     }
 
-    .requests-toolbar-actions :deep(.p-button) {
-        flex: 1;
+    .requests-search {
+        flex: 1 1 100%;
+        order: 1;
+        width: auto;
+        max-width: none;
     }
 
-    .requests-summary,
-    .requests-filter-actions {
+    .view-switch,
+    .requests-filter-wrap,
+    .requests-toolbar-actions > .requests-icon-btn,
+    .requests-create {
+        order: 2;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .requests-filters-expand-enter-active,
+    .requests-filters-expand-leave-active,
+    .view-switch::before {
+        transition: none;
+    }
+}
+
+@media (max-width: 767px) {
+    .content {
+        height: auto;
+        min-height: 100%;
+    }
+
+    .content-wrap {
+        height: auto;
+        padding-bottom: 5.5rem;
+    }
+
+    .requests-layout {
+        --req-gap: 0.85rem;
+        gap: var(--req-gap);
+    }
+
+    .requests-status-filter {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        padding-right: 1.25rem;
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior-x: contain;
+        scroll-snap-type: x proximity;
+        mask-image: linear-gradient(to right, #000 calc(100% - 1.25rem), transparent);
+        -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 1.25rem), transparent);
+    }
+
+    .requests-status-filter .status-chip {
+        flex: 0 0 auto;
+        scroll-snap-align: start;
+    }
+
+    .requests-toolbar {
+        position: relative;
+    }
+
+    .requests-heading {
+        max-width: calc(100% - 3.25rem);
+    }
+
+    .requests-toolbar-actions {
+        flex-wrap: nowrap;
+        align-items: center;
+        gap: 0.45rem;
+    }
+
+    .requests-search {
+        flex: 1 1 auto;
+        order: 1;
+        width: auto;
+        min-width: 0;
+        max-width: none;
+    }
+
+    .view-switch {
+        display: none;
+    }
+
+    .requests-filter-wrap {
+        order: 2;
+    }
+
+    .requests-toolbar-actions > .requests-icon-btn {
+        order: 3;
+    }
+
+    .requests-title {
+        font-size: 1.35rem;
+    }
+
+    .requests-create {
+        position: absolute;
+        top: 0;
+        right: 0;
+        order: 0;
+        width: 2.55rem;
+        padding: 0;
+    }
+
+    .requests-create :deep(.p-button-label) {
+        display: none;
+    }
+
+    .requests-filters-grid {
         grid-template-columns: 1fr;
-        display: grid;
+        gap: 0.95rem;
     }
 
-    .requests-filters {
-        grid-template-columns: minmax(0, 1fr);
+    .filter-chip-row--services {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .filter-chip-row--services .filter-chip {
+        justify-content: center;
+        white-space: normal;
+        text-align: center;
+        line-height: 1.2;
+    }
+
+    .requests-footer {
+        justify-content: center;
+        gap: 0.75rem;
+    }
+
+    .requests-range {
+        width: 100%;
+        text-align: center;
+    }
+
+    .requests-page-size {
+        display: none;
     }
 
     .requests-card-list {
         grid-template-columns: 1fr;
     }
+
+    .request-card {
+        padding: 1.1rem 0.9rem;
+    }
+
+    .request-row {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0.25rem;
+        padding: 0.8rem 0.9rem;
+    }
+
+    .request-row-main {
+        display: contents;
+    }
+
+    .request-row-title {
+        display: -webkit-box;
+        overflow: hidden;
+        white-space: normal;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+    }
+
+    .request-row-desc {
+        display: -webkit-box;
+        overflow: hidden;
+        white-space: normal;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+    }
+
+    .request-row-chevron {
+        display: none;
+    }
+
+    .request-row-executor {
+        display: none;
+    }
+
+    .requests-empty {
+        padding: 2.25rem 1rem;
+    }
 }
 
-.requests-data-table :deep(.p-datatable-tbody > tr) {
-    cursor: pointer;
-}
+@media (prefers-reduced-motion: reduce) {
+    .requests-progress::after,
+    .request-card.is-new,
+    .request-row.is-new {
+        animation: none;
+    }
 
-.requests-table-number {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-    font-weight: 600;
-}
-
-.requests-table-doc {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.2rem;
-    padding: 0.05rem 0.35rem;
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--p-primary-color) 12%, var(--p-grey-7));
-    color: var(--p-text-muted-color, var(--p-grey-1));
-    font-size: 0.72rem;
-    font-weight: 700;
-}
-
-.requests-table-doc .pi {
-    font-size: 0.7rem;
-}
-
-.requests-table-clamp {
-    display: -webkit-box;
-    overflow: hidden;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
-    overflow-wrap: anywhere;
+    .request-card,
+    .request-card-chevron,
+    .status-chip,
+    .view-switch-btn,
+    .pager-btn {
+        transition: none;
+    }
 }
 </style>

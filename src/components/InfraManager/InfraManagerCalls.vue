@@ -204,6 +204,7 @@ import EditCallParticipantsModal from '@/components/InfraManager/EditCallPartici
 import EditCallBasicInformationModal from '@/components/InfraManager/EditCallBasicInformationModal.vue';
 import { getInfraStatusIcon, getInfraStatusSeverity } from '@/utils/infraStatus.js';
 import { formatDateOmskFromUnixSeconds, formatDateOmskFromUtcString, formatFileSize } from '@/utils/date.js';
+import { USE_MOCK_DATA, getInfraManagerCallById } from '@/config/mockRuntime.js';
 
 // Пропс для передачи ID пользователя
 const props = defineProps({
@@ -335,6 +336,11 @@ const {
 } = useInfraCallDetails({
   axiosInstance,
   loadCallById: async (callId) => {
+    if (USE_MOCK_DATA) {
+      const mockCall = getInfraManagerCallById?.(callId);
+      if (mockCall) return mockCall;
+    }
+
     const response = await axiosInstance.get(`/api/infra-manager/calls/${callId}`);
     return response.data;
   },

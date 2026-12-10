@@ -84,6 +84,20 @@ export const formatDateOmskFromUtcString = (value, emptyValue = '') => {
     }).format(date);
 };
 
+export const formatDateOmskShortFromUtcString = (value, emptyValue = '') => {
+    if (!value) return emptyValue;
+    const date = new Date(`${value}Z`);
+    if (isInvalidDate(date)) return emptyValue;
+    return new Intl.DateTimeFormat('ru-RU', {
+        day: 'numeric',
+        month: 'short',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false,
+        timeZone: 'Asia/Omsk',
+    }).format(date).replace('.', '');
+};
+
 export const formatFileSize = (size, emptyValue = '') => {
     if (size === null || size === undefined || Number.isNaN(Number(size))) return emptyValue;
     const value = Number(size);

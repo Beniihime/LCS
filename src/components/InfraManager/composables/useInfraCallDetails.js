@@ -1,5 +1,6 @@
 import { ref } from 'vue';
 import { downloadBase64Document } from '@/utils/ido.js';
+import { USE_MOCK_DATA } from '@/config/mockRuntime.js';
 
 export const useInfraCallDetails = ({ axiosInstance, loadCallById }) => {
     const isDialogVisible = ref(false);
@@ -11,7 +12,7 @@ export const useInfraCallDetails = ({ axiosInstance, loadCallById }) => {
     const downloadingDocumentId = ref(null);
 
     const fetchUserFullName = async (userId) => {
-        if (!userId) return '';
+        if (!userId || USE_MOCK_DATA) return '';
         try {
             const response = await axiosInstance.get(`/api/infra-manager/users/${userId}`);
             return response?.data?.fullName || '';
@@ -62,11 +63,11 @@ export const useInfraCallDetails = ({ axiosInstance, loadCallById }) => {
 
             selectedCall.value = {
                 ...callData,
-                initiatorFullName,
-                clientFullName,
-                ownerFullName,
-                executorFullName,
-                accomplisherFullName,
+                initiatorFullName: initiatorFullName || callData.initiatorFullName || '',
+                clientFullName: clientFullName || callData.clientFullName || '',
+                ownerFullName: ownerFullName || callData.ownerFullName || '',
+                executorFullName: executorFullName || callData.executorFullName || '',
+                accomplisherFullName: accomplisherFullName || callData.accomplisherFullName || '',
             };
 
             await fetchNegotiations(callId);
