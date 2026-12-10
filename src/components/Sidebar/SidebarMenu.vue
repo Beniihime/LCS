@@ -111,14 +111,14 @@
 </template>
 
 <script setup>
-import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 
 import { createGenie } from 'genie-web';
 import NotificationStack from '@/components/Notifications/NotificationStack.vue';
 import { useNotificationStore } from '@/stores/notifications.js';
 import ServicesCatalogModal from '@/components/ServicesCatalogModal.vue';
-import { capturePanelSnapshot, getPanelShadowState } from '@/utils/panelSnapshot';
+import { capturePanelSnapshot, getPanelShadowState, preloadPanelSnapshot } from '@/utils/panelSnapshot';
 
 const props = defineProps({
     collapsed: { type: Boolean, default: false },
@@ -146,10 +146,13 @@ let notificationsAnimation = null;
 let notificationsGenie = null;
 let notificationsGenieReady = false;
 let notificationsShadowTimer = null;
+let notificationsChildShadowAnimations = [];
 let notificationsOpened = false;
 let notificationsClosing = false;
 let notificationsCloseToken = 0;
 let notificationsResizeObserver = null;
+let notificationsSnapshotCache = null;
+let cancelNotificationsSnapshotWarmup = null;
 
 const clearNotificationsShadowTimer = () => {
     if (notificationsShadowTimer === null) return;
@@ -158,8 +161,38 @@ const clearNotificationsShadowTimer = () => {
     notificationsShadowTimer = null;
 };
 
+const clearNotificationsChildShadowAnimations = () => {
+    notificationsChildShadowAnimations.forEach((animation) => animation.cancel());
+    notificationsChildShadowAnimations = [];
+};
+
+const revealNotificationsChildShadows = (panel) => {
+    clearNotificationsChildShadowAnimations();
+
+    panel.querySelectorAll('*').forEach((element) => {
+        const shadow = window.getComputedStyle(element).boxShadow;
+
+        if (!shadow || shadow === 'none') return;
+
+        const animation = element.animate(
+            [{ boxShadow: 'none' }, { boxShadow: shadow }],
+            { duration: 240, easing: 'ease' }
+        );
+
+        notificationsChildShadowAnimations.push(animation);
+        animation.addEventListener('finish', () => {
+            const index = notificationsChildShadowAnimations.indexOf(animation);
+
+            if (index !== -1) {
+                notificationsChildShadowAnimations.splice(index, 1);
+            }
+        }, { once: true });
+    });
+};
+
 const destroyNotificationsGenie = () => {
     clearNotificationsShadowTimer();
+    clearNotificationsChildShadowAnimations();
 
     if (!notificationsGenie) return;
 
@@ -196,6 +229,61 @@ const getNotificationsPanel = () => notificationsPanelRef.value;
 const getNotificationsSnapshotBackground = () => (
     document.documentElement.classList.contains('p-dark') ? '#1c212c' : '#f6f9ff'
 );
+
+// Панель уведомлений меняется только при новых или прочитанных уведомлениях.
+// Кэшируем снимок по этому состоянию, чтобы повторное открытие не ждало html2canvas.
+const getNotificationsSnapshotSignature = (panel) => {
+    const { width, height } = panel.getBoundingClientRect();
+    const rootStyle = window.getComputedStyle(document.documentElement);
+    const readVar = (name) => rootStyle.getPropertyValue(name).trim();
+    const items = JSON.stringify(
+        notificationStore.notifications.map((notification) => [
+            notification.id,
+            notification.isRead,
+            notification.message,
+            notification.link,
+            notification.createdAt,
+        ])
+    );
+
+    return [
+        document.documentElement.classList.contains('p-dark') ? 'dark' : 'light',
+        `${Math.round(width)}x${Math.round(height)}@${window.devicePixelRatio || 1}`,
+        readVar('--p-primary-color'),
+        items,
+    ].join('|');
+};
+
+const getNotificationsPanelSnapshot = async (panel) => {
+    const signature = getNotificationsSnapshotSignature(panel);
+
+    if (notificationsSnapshotCache?.signature === signature) {
+        return notificationsSnapshotCache.canvas;
+    }
+
+    const canvas = await capturePanelSnapshot(panel, {
+        backgroundColor: getNotificationsSnapshotBackground(),
+    });
+
+    notificationsSnapshotCache = { signature, canvas };
+    return canvas;
+};
+
+const warmNotificationsSnapshot = () => {
+    const warm = () => {
+        cancelNotificationsSnapshotWarmup = null;
+        preloadPanelSnapshot();
+    };
+
+    if (typeof window.requestIdleCallback === 'function') {
+        const handle = window.requestIdleCallback(warm, { timeout: 1500 });
+        cancelNotificationsSnapshotWarmup = () => window.cancelIdleCallback(handle);
+        return;
+    }
+
+    const timer = window.setTimeout(warm, 800);
+    cancelNotificationsSnapshotWarmup = () => window.clearTimeout(timer);
+};
 
 const positionNotificationsPanel = () => {
     const target = getNotificationsButton();
@@ -321,9 +409,7 @@ const openNotificationsPopover = async () => {
             curve: 'inOut',
             zIndex: 1300,
             snapshot: 'fresh',
-            capture: (element) => capturePanelSnapshot(element, {
-                backgroundColor: getNotificationsSnapshotBackground(),
-            }),
+            capture: (element) => getNotificationsPanelSnapshot(element),
             fadeStart: 0.72,
         });
 
@@ -350,6 +436,7 @@ const openNotificationsPopover = async () => {
         void panel.offsetWidth;
         panel.style.transition = 'box-shadow 240ms ease';
         panel.style.boxShadow = shadow;
+        revealNotificationsChildShadows(panel);
 
         clearNotificationsShadowTimer();
         notificationsShadowTimer = window.setTimeout(() => {
@@ -443,8 +530,12 @@ watch(
     }
 );
 
+onMounted(warmNotificationsSnapshot);
+
 onBeforeUnmount(() => {
     notificationsCloseToken += 1;
+    cancelNotificationsSnapshotWarmup?.();
+    cancelNotificationsSnapshotWarmup = null;
     unbindNotificationsDismissHandlers();
     notificationsAnimation?.cancel();
     notificationsAnimation = null;

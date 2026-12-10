@@ -182,6 +182,24 @@ const insetShadowGradient = ({ x, y, blur, spread, color }) => {
     return null;
 };
 
+// html2canvas рисует внешние тени поверх содержимого панели. На полупрозрачных
+// карточках это даёт серые полосы и грязные края, поэтому в снимке оставляем
+// только внутренние подсветки.
+const removeSnapshotOuterShadows = (root) => {
+    root.querySelectorAll('*').forEach((element) => {
+        const shadow = element.style.boxShadow;
+
+        if (!shadow || shadow === 'none') return;
+
+        const insetLayers = splitBoxShadowLayers(shadow)
+            .filter((layer) => /\binset\b/i.test(layer));
+
+        element.style.boxShadow = insetLayers.length
+            ? insetLayers.join(', ')
+            : 'none';
+    });
+};
+
 const applySnapshotInsetShadows = (clone) => {
     clone.querySelectorAll('*').forEach((element) => {
         const shadow = element.style.boxShadow;
@@ -294,6 +312,40 @@ export const preloadPanelSnapshot = () => Promise.allSettled([
     loadHtml2Canvas(),
 ]);
 
+// Фон холста должен быть непрозрачным, иначе genie даёт тёмную кайму на углах.
+// Но панель скруглённая, поэтому после заливки возвращаем углам прозрачность.
+const roundSnapshotCorners = (source, radius) => {
+    const width = source.width;
+    const height = source.height;
+    const r = Math.min(Math.max(radius, 0), width / 2, height / 2);
+
+    if (!r) return source;
+
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+
+    const context = canvas.getContext('2d');
+
+    if (!context) return source;
+
+    context.beginPath();
+    context.moveTo(r, 0);
+    context.lineTo(width - r, 0);
+    context.arcTo(width, 0, width, r, r);
+    context.lineTo(width, height - r);
+    context.arcTo(width, height, width - r, height, r);
+    context.lineTo(r, height);
+    context.arcTo(0, height, 0, height - r, r);
+    context.lineTo(0, r);
+    context.arcTo(0, 0, r, 0, r);
+    context.closePath();
+    context.clip();
+    context.drawImage(source, 0, 0);
+
+    return canvas;
+};
+
 export const capturePanelSnapshot = async (target, options = {}) => {
     await preloadPanelSnapshotFonts();
 
@@ -305,6 +357,7 @@ export const capturePanelSnapshot = async (target, options = {}) => {
     clone.setAttribute(SNAPSHOT_CLONE_ATTRIBUTE, '');
     copySnapshotStyles(target, clone);
     applySnapshotShadow(clone, target);
+    removeSnapshotOuterShadows(clone);
     applySnapshotInsetShadows(clone);
 
     // html2canvas не умеет backdrop-filter. Если панель полупрозрачная,
@@ -361,8 +414,10 @@ export const capturePanelSnapshot = async (target, options = {}) => {
         }
 
         try {
-            return await html2canvas(clone, {
-                backgroundColor: null,
+            const snapshot = await html2canvas(clone, {
+                // Заливаем весь холст, а не только скруглённую панель: иначе
+                // прозрачные углы при фильтрации текстуры в genie дают тёмную кайму.
+                backgroundColor: options.backgroundColor ?? null,
                 scale: Math.min(window.devicePixelRatio || 1, 2),
                 logging: false,
                 useCORS: true,
@@ -406,6 +461,14 @@ export const capturePanelSnapshot = async (target, options = {}) => {
                     });
                 },
             });
+
+            if (!options.backgroundColor) return snapshot;
+
+            const radius = parseFloat(getComputedStyle(target).borderTopLeftRadius) || 0;
+            const rect = target.getBoundingClientRect();
+            const scale = snapshot.width / Math.max(1, rect.width);
+
+            return roundSnapshotCorners(snapshot, radius * scale);
         } catch (error) {
             const snapshotError = new Error('Panel snapshot capture failed', { cause: error });
             snapshotError.code = 'PANEL_SNAPSHOT_FAILED';
