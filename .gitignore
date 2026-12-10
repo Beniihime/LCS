@@ -29,3 +29,8 @@ src/mocks/tickets.js
 stats.html
 *.zip
 .playwright-cli
+
+graphify-out/
+.graphifyignore
+.opencode/
+*S.md
