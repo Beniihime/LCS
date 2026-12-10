@@ -43,21 +43,24 @@
                             </div>
                         </div>
                         <div class="ido-public-requisites-body">
-                            <div class="ido-public-qr-box" aria-hidden="true">
-                                <QrcodeVue
-                                    class="ido-public-qr-code"
-                                    :value="PAYMENT_QR_VALUE"
-                                    :size="220"
-                                    :margin="2"
-                                    radius="0.5"
-                                    level="M"
-                                    render-as="svg"
-                                    background="none"
-                                    foreground="currentColor"
-                                    gradient
-                                    gradient-start-color="currentColor"
-                                    gradient-end-color="var(--p-primary-color)"
-                                />
+                            <div class="ido-public-qr-wrap">
+                                <div class="ido-public-qr-box" aria-hidden="true">
+                                    <QrCodeImage
+                                        class="ido-public-qr-code"
+                                        :value="PAYMENT_QR_VALUE"
+                                        :size="250"
+                                        form="rounded"
+                                        corners-square-type="extra-rounded"
+                                        corners-dot-type="dot"
+                                        transparent
+                                        gradient-from="var(--ido-text)"
+                                        gradient-to="var(--p-primary-color)"
+                                    />
+                                </div>
+                                <span class="ido-public-qr-hint">
+                                    <i class="pi pi-camera"></i>
+                                    Наведите камеру банка
+                                </span>
                             </div>
                             <div class="ido-public-inn-box">
                                 <span class="ido-public-inn-label">ИНН</span>
@@ -79,12 +82,11 @@
 </template>
 
 <script setup>
-import QrcodeVue from 'qrcode.vue';
-
+import QrCodeImage from '@/components/Events/QrCodeImage.vue';
 import IdoConsultationForm from '@/components/Ido/IdoConsultationForm.vue';
 import { isAuthenticated } from '@/utils/auth.js';
 
-const PAYMENT_QR_VALUE = 'ST00012|NAME=УФК ПО ОМСКОЙ ОБЛАСТИ (ФГБОУ ВО "СибАДИ" Л/СЧ 20526У33740)|PERSONALACC=03214643000000015200|BANKNAME=ОТДЕЛЕНИЕ ОМСК БАНКА РОССИИ//УФК по Омской области г Омск|BIC=015209001|CORRESPACC=40102810245370000044|PAYEEINN=5502029210|KPP=550101001|CBC=00000000000000000130|ОКТМО=52701000|CATEGORY=1';
+const PAYMENT_QR_VALUE = 'ST00012|Name=УФК ПО ОМСКОЙ ОБЛАСТИ (ФГБОУ ВО "СибАДИ" Л/СЧ 20526У33740)|PersonalAcc=03214643000000015200|BankName=ОТДЕЛЕНИЕ ОМСК БАНКА РОССИИ//УФК по Омской области г Омск|BIC=015209001|CorrespAcc=40102810245370000044|PayeeINN=5502029210|KPP=550101001|CBC=00000000000000000130|OKTMO=52701000|Category=1';
 const INN_VALUE = '5502029210';
 const isUserAuthenticated = isAuthenticated();
 </script>
@@ -370,10 +372,34 @@ const isUserAuthenticated = isAuthenticated();
     margin-top: 1.15rem;
 }
 
+.ido-public-qr-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.7rem;
+    width: min(100%, 250px);
+}
+
 .ido-public-qr-box {
     position: relative;
-    width: min(100%, 220px);
+    isolation: isolate;
+    width: 100%;
     aspect-ratio: 1;
+}
+
+.ido-public-qr-box::before {
+    position: absolute;
+    z-index: -1;
+    inset: -11px;
+    border: 1px solid rgba(59, 130, 246, 0.18);
+    border-radius: 28px;
+    background:
+        linear-gradient(145deg, rgba(59, 130, 246, 0.14), rgba(255, 255, 255, 0.04)),
+        radial-gradient(circle at 20% 15%, rgba(255, 255, 255, 0.7), transparent 55%);
+    box-shadow:
+        0 18px 42px rgba(37, 99, 235, 0.16),
+        inset 0 1px 0 rgba(255, 255, 255, 0.65);
+    content: '';
 }
 
 .ido-public-qr-code {
@@ -381,6 +407,20 @@ const isUserAuthenticated = isAuthenticated();
     width: 100%;
     height: 100%;
     color: var(--ido-text);
+}
+
+.ido-public-qr-hint {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    color: var(--ido-text-muted);
+    font-size: 0.78rem;
+    line-height: 1.3;
+}
+
+.ido-public-qr-hint i {
+    color: var(--p-primary-color);
+    font-size: 0.8rem;
 }
 
 .ido-public-inn-box {
@@ -468,7 +508,7 @@ const isUserAuthenticated = isAuthenticated();
     }
 
     .ido-public-qr-box {
-        max-width: 240px;
+        max-width: 250px;
         margin: 0 auto;
     }
 
