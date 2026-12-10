@@ -1,7 +1,6 @@
 @font-face {
   font-family: "SF Pro Rounded";
-  src: url("/src/assets/font/SF-Pro-Rounded.woff2")format("woff2"),
-  url("/src/assets/font/SF-Pro-Rounded.woff")format("woff");
+  src: url("/src/assets/font/SF-Pro-Rounded.woff2") format("woff2");
   font-weight: 400;
   font-display: swap;
 }
@@ -159,6 +158,11 @@ html,
 body,
 #app {
   min-height: 100%;
+}
+
+html,
+body {
+  background-color: var(--p-bg-color-1);
 }
 
 html {
@@ -388,7 +392,7 @@ svg.lcs {
   --app-font-title: clamp(1.25rem, 1.08rem + 0.72vw, 1.8rem);
   --app-font-display: clamp(1.75rem, 1.35rem + 1.8vw, 3rem);
   --app-page-padding-x: clamp(1rem, 3vw, 2rem);
-  --app-page-padding-y: 0.625rem;
+  --app-page-padding-y: clamp(1.25rem, 1.6vw, 2rem);
   --app-mobile-bottom-offset: calc(env(safe-area-inset-bottom, 0px) + 5.8rem);
 
   --p-bg-color-0: rgba(255, 255, 255, 0.5);
@@ -533,7 +537,7 @@ svg.lcs {
 @media (max-width: 768px) {
   :root {
     --app-page-padding-x: 1rem;
-    --app-page-padding-y: 0.75rem;
+    --app-page-padding-y: 1rem;
   }
 
   /* Modals overlay the fixed mobile dock (.mobile-dock, z-index 1200):
@@ -615,7 +619,7 @@ svg.lcs {
 @media (max-width: 480px) {
   :root {
     --app-page-padding-x: 0.75rem;
-    --app-page-padding-y: 0.5rem;
+    --app-page-padding-y: 0.9rem;
   }
 
   .p-dialog-mask,
