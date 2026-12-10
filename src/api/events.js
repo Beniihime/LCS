@@ -1,5 +1,8 @@
 import qs from 'qs';
 import axiosInstance from '@/utils/axios.js';
+import { eventMocks, USE_MOCK_DATA } from '@/config/mockRuntime.js';
+
+const mockResponse = (data) => Promise.resolve({ data });
 
 const base = '/api/Events';
 const pageSize = 100;
@@ -34,6 +37,10 @@ const normalizeList = (response) => {
 };
 
 async function getEventList(path, filters = {}, page = 1, size = pageSize) {
+    if (USE_MOCK_DATA) {
+        return eventMocks.getList(path, filters, page, size);
+    }
+
     const response = await axiosInstance.get(`${base}/${path}`, {
         params: eventParams(filters, page, size),
         paramsSerializer: serializer,
@@ -50,11 +57,25 @@ export const getMyEvents = (filters = {}, page = 1) => getEventList('events/my',
 export const getAdminEvents = (filters = {}, page = 1, size = pageSize) => getEventList('su/events', filters, page, size);
 export const getManualCheckInEvents = (filters = {}, page = 1, size = pageSize) => getEventList('events/manual-check-in', filters, page, size);
 
-export const getEventPublic = (id) => axiosInstance.get(`${base}/events/${encodeURIComponent(id)}`);
-export const getEventManage = (id) => axiosInstance.get(`${base}/events/${encodeURIComponent(id)}/manage`);
-export const getEventAdmin = (id) => axiosInstance.get(`${base}/events/${encodeURIComponent(id)}/su`);
+export const getEventPublic = (id) => (
+    USE_MOCK_DATA
+        ? mockResponse(eventMocks.getEvent(id))
+        : axiosInstance.get(`${base}/events/${encodeURIComponent(id)}`)
+);
+export const getEventManage = (id) => (
+    USE_MOCK_DATA
+        ? mockResponse({ event: eventMocks.getEvent(id) })
+        : axiosInstance.get(`${base}/events/${encodeURIComponent(id)}/manage`)
+);
+export const getEventAdmin = (id) => (
+    USE_MOCK_DATA
+        ? mockResponse({ event: eventMocks.getEvent(id) })
+        : axiosInstance.get(`${base}/events/${encodeURIComponent(id)}/su`)
+);
 
 export async function getEventCalendar(filters = {}) {
+    if (USE_MOCK_DATA) return eventMocks.getCalendar();
+
     const response = await axiosInstance.get(`${base}/calendar`, {
         params: filters,
         paramsSerializer: serializer,
@@ -64,6 +85,8 @@ export async function getEventCalendar(filters = {}) {
 }
 
 export async function getTags(title = '', page = 1, size = pageSize) {
+    if (USE_MOCK_DATA) return eventMocks.getTags(title);
+
     const response = await axiosInstance.get(`${base}/tags`, {
         params: {
             ...pagination(page, size),
@@ -76,6 +99,8 @@ export async function getTags(title = '', page = 1, size = pageSize) {
 }
 
 export async function getUserTags(title = '', page = 1, size = pageSize) {
+    if (USE_MOCK_DATA) return { entities: eventMocks.getUserTags(), countEntities: 2, page, pageSize: size };
+
     const response = await axiosInstance.get(`${base}/tags/user`, {
         params: {
             ...pagination(page, size),
@@ -88,22 +113,32 @@ export async function getUserTags(title = '', page = 1, size = pageSize) {
 }
 
 export function addUserTag(tagId) {
+    if (USE_MOCK_DATA) return mockResponse(eventMocks.addUserTag(tagId));
+
     return axiosInstance.post(`${base}/tags/user/${encodeURIComponent(tagId)}`);
 }
 
 export function removeUserTag(tagId) {
+    if (USE_MOCK_DATA) return mockResponse(eventMocks.removeUserTag(tagId));
+
     return axiosInstance.delete(`${base}/tags/user/${encodeURIComponent(tagId)}`);
 }
 
 export function createTag(title) {
+    if (USE_MOCK_DATA) return mockResponse(eventMocks.createTag(title));
+
     return axiosInstance.post(`${base}/tags`, { Title: title });
 }
 
 export function updateTag(id, title) {
+    if (USE_MOCK_DATA) return mockResponse(eventMocks.updateTag(id, title));
+
     return axiosInstance.put(`${base}/tags/${encodeURIComponent(id)}`, { Title: title });
 }
 
 export function deleteTag(id) {
+    if (USE_MOCK_DATA) return mockResponse(eventMocks.deleteTag(id));
+
     return axiosInstance.delete(`${base}/tags/${encodeURIComponent(id)}`);
 }
 
@@ -116,10 +151,14 @@ export function searchUsers(partOfName, page = 1, pageSize = 20) {
 const writePath = (su, path) => `${base}${su ? '/su' : ''}/${path}`;
 
 export function createEvent(payload, su = false) {
+    if (USE_MOCK_DATA) return mockResponse(eventMocks.createEvent(payload));
+
     return axiosInstance.post(writePath(su, 'events'), payload);
 }
 
 export function updateEvent(id, payload, su = false) {
+    if (USE_MOCK_DATA) return mockResponse(eventMocks.updateEvent(id, payload));
+
     return axiosInstance.put(writePath(su, encodeURIComponent(id)), payload);
 }
 
@@ -210,10 +249,14 @@ export function deleteEventParticipantCategory(eventId, id, su = false) {
 }
 
 export function registerForEvent(eventId, categoryId) {
+    if (USE_MOCK_DATA) return mockResponse(eventMocks.register(eventId, categoryId));
+
     return axiosInstance.post(`${base}/events/${encodeURIComponent(eventId)}/participant-categories/${encodeURIComponent(categoryId)}/participants`);
 }
 
 export function unregisterFromEvent(eventId, categoryId) {
+    if (USE_MOCK_DATA) return mockResponse(eventMocks.unregister(eventId, categoryId));
+
     return axiosInstance.post(
         `${base}/events/${encodeURIComponent(eventId)}/participant-categories/unregistration`,
         null,

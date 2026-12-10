@@ -1,7 +1,10 @@
 <template>
     <article
         class="event-card"
-        :class="{ 'event-card--selected': selected }"
+        :class="{
+            'event-card--selected': selected,
+            'event-card--cover-light': overlayTone === 'light',
+        }"
         role="button"
         tabindex="0"
         :aria-label="event.title"
@@ -36,6 +39,8 @@
             >
                 <i class="pi pi-eye" aria-hidden="true"></i>
             </button>
+
+            <h4 class="event-card-title" :title="event.title">{{ event.title }}</h4>
         </div>
 
         <div class="event-card-body">
@@ -48,8 +53,6 @@
             <div v-if="showStatus" class="event-card-status">
                 <EventStatusBadge :statement="event.statement" />
             </div>
-
-            <h4 class="event-card-title" :title="event.title">{{ event.title }}</h4>
 
             <div class="event-card-footer">
                 <span class="event-card-date" :title="dateLabelLong">{{ dateLabel }}</span>
@@ -92,6 +95,7 @@ import {
 } from '@/utils/events.js';
 import { getEventStatusMeta } from '@/utils/eventStatus.js';
 import { getParticipationInfo } from '@/utils/eventModel.js';
+import { getImageTone } from '@/utils/imageTone.js';
 
 const props = defineProps({
     event: {
@@ -121,6 +125,9 @@ const activate = () => emit(props.editable ? 'edit' : 'open', props.event);
 const todayKey = getTodayKey();
 const coverFailed = ref(false);
 const hasCover = computed(() => Boolean(props.event.cover) && !coverFailed.value);
+const coverTone = ref('dark');
+const overlayTone = computed(() => (hasCover.value ? coverTone.value : 'light'));
+let coverToneRequest = 0;
 
 const visibleLocations = computed(() => {
     const locations = Array.isArray(props.event.locations) && props.event.locations.length
@@ -141,6 +148,23 @@ watch(
     () => {
         coverFailed.value = false;
     },
+);
+
+watch(
+    () => props.event?.cover,
+    async (cover) => {
+        const requestId = ++coverToneRequest;
+        coverTone.value = 'dark';
+
+        if (!cover) {
+            coverTone.value = 'light';
+            return;
+        }
+
+        const tone = await getImageTone(cover);
+        if (requestId === coverToneRequest && tone) coverTone.value = tone;
+    },
+    { immediate: true },
 );
 
 const visibleTags = computed(() => (props.event.tags ?? []).slice(0, props.maxChips));
@@ -212,9 +236,13 @@ const registrationLabel = computed(() => {
 .event-card-media::after {
     position: absolute;
     inset: 0;
-    background: rgba(0, 0, 0, 0.18);
+    background: linear-gradient(180deg, rgba(0, 0, 0, 0.04) 24%, rgba(0, 0, 0, 0.78) 100%);
     content: '';
     pointer-events: none;
+}
+
+.event-card--cover-light .event-card-media::after {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0) 24%, rgba(255, 255, 255, 0.9) 100%);
 }
 
 .event-card-image {
@@ -344,15 +372,26 @@ const registrationLabel = computed(() => {
 }
 
 .event-card-title {
+    position: absolute;
+    right: 16px;
+    bottom: 14px;
+    left: 16px;
+    z-index: 2;
     display: -webkit-box;
     margin: 0;
     overflow: hidden;
-    color: var(--p-text-color);
+    color: #fff;
     font-size: 1rem;
-    font-weight: 650;
-    line-height: 140%;
+    font-weight: 700;
+    line-height: 135%;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
+}
+
+.event-card--cover-light .event-card-title {
+    color: #0f172a;
+    text-shadow: 0 1px 2px rgba(255, 255, 255, 0.7);
 }
 
 .event-card-footer {
