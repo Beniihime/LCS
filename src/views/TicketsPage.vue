@@ -199,7 +199,7 @@
 <script setup>
 import { ref, onMounted, computed } from 'vue';
 import axiosInstance from '@/utils/axios.js';
-import { debounce } from 'lodash';
+import debounce from 'lodash/debounce';
 import TicketDetailsModal from '@/components/Tickets/TicketDetails.vue';
 import AsyncState from '@/components/Utils/AsyncState.vue';
 import { usePermissionStore } from '@/stores/permissions';

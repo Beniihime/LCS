@@ -42,6 +42,7 @@ export default defineConfig(({ command, mode }) => {
       rollupOptions: {
         output: {
           manualChunks: (id) => {
+            if (id.includes('vite/preload-helper')) return 'vite-helper';
             if (!id.includes('node_modules')) return;
             if (id.includes('/vue/') || id.includes('/vue-router/') || id.includes('/pinia/')) return 'vue-core';
             if (id.includes('/primevue/')) {
@@ -61,10 +62,7 @@ export default defineConfig(({ command, mode }) => {
               return `pv-${primevueEntry}`;
             }
             if (id.includes('/@primevue/') || id.includes('/primeicons/')) return 'primevue-shared';
-            if (id.includes('/quill/')) return 'editor';
             if (id.includes('/axios/') || id.includes('/qs/') || id.includes('/date-fns-tz/')) return 'network-utils';
-            if (id.includes('/lodash/')) return 'lodash';
-            return 'vendor';
           }
         }
       }

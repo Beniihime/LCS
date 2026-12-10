@@ -313,7 +313,7 @@
 import { ref, onMounted, nextTick, computed } from 'vue';
 import axiosInstance from '@/utils/axios.js';
 import { useRoute, useRouter } from 'vue-router';
-import { debounce } from 'lodash';
+import debounce from 'lodash/debounce';
 import { useResponsiveLayout } from '@/composables/useResponsiveLayout.js';
 import { useMobileTableView } from '@/composables/useMobileTableView.js';
 

@@ -2,10 +2,9 @@ import { createApp } from 'vue'
 import './style.css'
 import App from './App.vue'
 import ToastService from 'primevue/toastservice';
-import "bootstrap/dist/css/bootstrap.min.css";
-import "bootstrap-icons/font/bootstrap-icons.css";
-import "quill/dist/quill.core.css";
-import "quill/dist/quill.snow.css";
+import "bootstrap/dist/css/bootstrap-reboot.min.css";
+import "bootstrap/dist/css/bootstrap-grid.min.css";
+import "bootstrap/dist/css/bootstrap-utilities.min.css";
 import 'primeicons/primeicons.css';
 import PrimeVue from 'primevue/config';
 import ConfirmationService from 'primevue/confirmationservice';

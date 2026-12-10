@@ -242,7 +242,7 @@
 
 <script setup>
 import { computed, defineComponent, h, reactive, ref, watch } from 'vue';
-import { debounce } from 'lodash';
+import debounce from 'lodash/debounce';
 import { useToast } from 'primevue/usetoast';
 import AutoComplete from 'primevue/autocomplete';
 import Button from 'primevue/button';

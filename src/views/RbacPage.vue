@@ -96,8 +96,6 @@
 import { ref, onMounted, computed } from 'vue';
 import { useRouter } from 'vue-router';
 import { useToast } from 'primevue/usetoast';
-
-import qs from 'qs';
 import axiosInstance from '@/utils/axios.js';
 import UpdateRole from '@/components/Rbac/UpdateRole.vue';
 import CreateRole from '@/components/Rbac/CreateRole.vue';
@@ -123,10 +121,10 @@ const statisticsCounts = computed(() => [
 ]);
 
 const statisticsIcons = [
-    'bi bi-people-fill',
-    'bi bi-person-fill',
-    'bi bi-person-fill-gear',
-    'bi bi-person',
+    'pi pi-users',
+    'pi pi-user',
+    'pi pi-user-edit',
+    'pi pi-user',
 ];
 
 const loading = ref(true);

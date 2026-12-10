@@ -218,6 +218,8 @@
 </template>
 
 <script setup>
+import 'quill/dist/quill.core.css';
+import 'quill/dist/quill.snow.css';
 import { useFaqArticlePage } from '@/components/Faq/article/useFaqArticlePage.js';
 
 const {

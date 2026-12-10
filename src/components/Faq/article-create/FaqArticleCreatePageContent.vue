@@ -133,6 +133,8 @@
 </template>
 
 <script setup>
+import 'quill/dist/quill.core.css';
+import 'quill/dist/quill.snow.css';
 import { useFaqArticleCreatePage } from '@/components/Faq/article-create/useFaqArticleCreatePage.js';
 
 const {

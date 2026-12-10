@@ -731,7 +731,7 @@
 
 <script setup>
 import { computed, onMounted, reactive, ref, watch } from 'vue';
-import { debounce } from 'lodash';
+import debounce from 'lodash/debounce';
 import { useToast } from 'primevue/usetoast';
 import { usePermissionStore } from '@/stores/permissions.js';
 import { USE_MOCK_DATA } from '@/config/mockRuntime.js';

@@ -231,7 +231,7 @@
 
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue';
-import { debounce } from 'lodash';
+import debounce from 'lodash/debounce';
 import { useToast } from 'primevue/usetoast';
 import { usePermissionStore } from '@/stores/permissions.js';
 import axiosInstance from '@/utils/axios.js';

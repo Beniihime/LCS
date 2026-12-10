@@ -1,7 +1,7 @@
 import { computed, nextTick, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { useToast } from 'primevue/usetoast';
-import { debounce } from 'lodash';
+import debounce from 'lodash/debounce';
 import axiosInstance from '@/utils/axios.js';
 import { getSessionUserId } from '@/utils/TokenService';
 import { buildFaqEndpoint, hasFaqSuPermission } from '@/utils/faqEndpoints.js';

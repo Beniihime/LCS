@@ -86,7 +86,7 @@
 
 <script setup>
 import { ref, computed, watch } from 'vue';
-import { debounce } from 'lodash';
+import debounce from 'lodash/debounce';
 import axiosInstance from '@/utils/axios';
 
 const showAddDialog = ref(false);

@@ -295,7 +295,7 @@
 
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue';
-import { debounce } from 'lodash';
+import debounce from 'lodash/debounce';
 import { VueDraggable } from 'vue-draggable-plus';
 import { useRoute, useRouter } from 'vue-router';
 import { useToast } from 'primevue/usetoast';

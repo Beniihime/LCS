@@ -465,9 +465,11 @@
 </template>
 
 <script setup>
+import 'quill/dist/quill.core.css';
+import 'quill/dist/quill.snow.css';
 import { ref, computed, watch } from 'vue';
 import axiosInstance from '@/utils/axios';
-import { smartTableParser, extractPointsAndFormula, normalizeText, extractAdditionalPoints } from '@/utils/universalParser';
+import { smartTableParser, extractPointsAndFormula, normalizeText } from '@/utils/universalParser';
 import { formatDateRuShort as formatDate } from '@/utils/date.js';
 import { getSessionUserId } from '@/utils/TokenService';
 import DeleteEmployeeValue from "@/components/Microservice/Rating/Methods/DeleteEmployeeValue.vue";

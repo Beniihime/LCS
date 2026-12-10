@@ -74,6 +74,8 @@
 </template>
 
 <script setup>
+import 'quill/dist/quill.core.css';
+import 'quill/dist/quill.snow.css';
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import {
     deleteMedia,
