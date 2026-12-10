@@ -151,7 +151,7 @@ const servicesCatalogItems = computed(() => {
 const platformsCatalogItems = computed(() => {
     const items = [];
 
-    items.push({ id: 'portal', name: 'Портал', badge: 'Платформа', icon: 'pi pi-globe', description: 'Учебный портал СибАДИ', path: 'https://portal.sibadi.org' });
+    items.push({ id: 'portal', name: 'Портал', badge: 'Платформа', icon: 'pi pi-desktop', description: 'Учебный портал СибАДИ', path: 'https://portal.sibadi.org' });
 
     items.push({ id: 'conferences', name: 'Конференции', badge: 'Платформа', icon: 'pi pi-microphone', description: 'Участие в научных конференциях СибАДИ', path: 'https://conf.sibadi.org/confsibadi/' });
 
@@ -172,7 +172,7 @@ const platformsCatalogItems = computed(() => {
         id: 'chanels',
         name: 'Официальные каналы СибАДИ',
         badge: 'Платформа',
-        icon: 'pi pi-telegram',
+        icon: 'pi pi-share-alt',
         description: 'Ссылки на официальные каналы СибАДИ',
         children: oficial_chanels,
     });
