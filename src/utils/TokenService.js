@@ -1,5 +1,6 @@
 import TokenWorker from "@/workers/tokenWorker?worker";
 import { getBaseUrl } from "./baseUrl";
+import { AUTH_BYPASS_HOSTS, BYPASS_AUTH } from "@/config/env.js";
 
 let tokenWorker = null;
 let refreshPromise = null;
@@ -10,16 +11,12 @@ const REFRESH_TOKEN_KEY = "refreshToken";
 const USER_ID_KEY = "userId";
 const REFRESH_TOKEN_EXPIRED_KEY = "refreshTokenExpired";
 
-const LOCALHOST_HOSTNAMES = ['localhost', '127.0.0.1', '[::1]'];
-
 export const isLocalAuthBypassActive = () => {
   if (typeof window === 'undefined') {
     return false;
   }
 
-  const hostname = window.location.hostname;
-  const bypassEnv = import.meta.env.VITE_BYPASS_AUTH === 'true';
-  return bypassEnv || LOCALHOST_HOSTNAMES.includes(hostname);
+  return BYPASS_AUTH || AUTH_BYPASS_HOSTS.includes(window.location.hostname);
 };
 
 // Пользовательские ключи, которые пишут другие модули; чистим их вместе с токенами,
