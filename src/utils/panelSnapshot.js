@@ -1,5 +1,21 @@
 const SNAPSHOT_CLONE_ATTRIBUTE = 'data-panel-snapshot-clone';
 
+let html2canvasPromise = null;
+
+const loadHtml2Canvas = () => {
+    if (!html2canvasPromise) {
+        html2canvasPromise = import('html2canvas')
+            .then(({ default: html2canvas }) => html2canvas)
+            .catch((error) => {
+                // Сбрасываем кэш, чтобы следующая попытка снова загрузила модуль.
+                html2canvasPromise = null;
+                throw error;
+            });
+    }
+
+    return html2canvasPromise;
+};
+
 const nextFrame = () => new Promise((resolve) => {
     window.requestAnimationFrame(resolve);
 });
@@ -271,6 +287,13 @@ const mirrorInputText = (source, input, root) => {
 
 export const preloadPanelSnapshotFonts = () => document.fonts?.ready ?? Promise.resolve();
 
+// Прогреваем то, что нужно для первого снимка: шрифты и html2canvas.
+// Иначе первый вылет genie ждёт загрузку модуля прямо перед анимацией.
+export const preloadPanelSnapshot = () => Promise.allSettled([
+    preloadPanelSnapshotFonts(),
+    loadHtml2Canvas(),
+]);
+
 export const capturePanelSnapshot = async (target, options = {}) => {
     await preloadPanelSnapshotFonts();
 
@@ -330,7 +353,7 @@ export const capturePanelSnapshot = async (target, options = {}) => {
         let html2canvas;
 
         try {
-            ({ default: html2canvas } = await import('html2canvas'));
+            html2canvas = await loadHtml2Canvas();
         } catch (error) {
             const snapshotError = new Error('Panel snapshot capture failed', { cause: error });
             snapshotError.code = 'PANEL_SNAPSHOT_FAILED';

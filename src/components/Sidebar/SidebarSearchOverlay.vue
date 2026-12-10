@@ -150,7 +150,11 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { createGenie } from 'genie-web';
-import { capturePanelSnapshot, getPanelShadowState } from '@/utils/panelSnapshot';
+import {
+    capturePanelSnapshot,
+    getPanelShadowState,
+    preloadPanelSnapshot,
+} from '@/utils/panelSnapshot';
 
 const props = defineProps({
     items: { type: Array, default: () => [] },
@@ -179,6 +183,8 @@ let searchGenie = null;
 let searchGenieReady = false;
 let searchHandoffOverlay = null;
 let searchShadowRestoreTimer = null;
+let searchSnapshotCache = null;
+let cancelSearchSnapshotWarmup = null;
 
 const SEARCH_RESULT_ROW_HEIGHT = 62;
 const SEARCH_RESULTS_META_HEIGHT = 30;
@@ -310,15 +316,32 @@ watch(() => route.fullPath, () => {
 
 const searchHotkeyEvents = ['keydown', 'keypress', 'keyup'];
 
+const scheduleSearchSnapshotWarmup = () => {
+    const warmup = () => {
+        cancelSearchSnapshotWarmup = null;
+        preloadPanelSnapshot();
+    };
+
+    if (typeof window.requestIdleCallback === 'function') {
+        const handle = window.requestIdleCallback(warmup, { timeout: 1500 });
+        cancelSearchSnapshotWarmup = () => window.cancelIdleCallback(handle);
+    } else {
+        const handle = window.setTimeout(warmup, 800);
+        cancelSearchSnapshotWarmup = () => window.clearTimeout(handle);
+    }
+};
+
 onMounted(() => {
     searchHotkeyEvents.forEach((eventName) => {
         window.addEventListener(eventName, handleSearchHotkey, true);
     });
     window.addEventListener('resize', handleSearchOverlayResize);
+    scheduleSearchSnapshotWarmup();
 });
 
 onBeforeUnmount(() => {
     window.clearTimeout(navigationSearchTimer);
+    cancelSearchSnapshotWarmup?.();
     clearSearchShadowRestore();
     destroySearchGenie();
     searchHotkeyEvents.forEach((eventName) => {
@@ -391,6 +414,34 @@ const destroySearchGenie = () => {
     searchGenie = null;
     searchGenieReady = false;
     removeSearchHandoffOverlay();
+};
+
+// Панель открывается пустой, поэтому её снимок одинаков при каждой анимации.
+// Кэшируем его, чтобы после первого открытия genie вылетал без задержки на захват.
+const getSearchSnapshotSignature = (panel) => {
+    const { width, height } = panel.getBoundingClientRect();
+    const rootStyle = window.getComputedStyle(document.documentElement);
+    const readVar = (name) => rootStyle.getPropertyValue(name).trim();
+
+    return [
+        document.documentElement.classList.contains('p-dark') ? 'dark' : 'light',
+        `${Math.round(width)}x${Math.round(height)}@${window.devicePixelRatio || 1}`,
+        readVar('--p-primary-color'),
+        readVar('--p-text-muted-color') || readVar('--p-text-color-secondary'),
+    ].join('|');
+};
+
+const getSearchPanelSnapshot = async (panel) => {
+    const signature = getSearchSnapshotSignature(panel);
+
+    if (searchSnapshotCache?.signature === signature) {
+        return searchSnapshotCache.canvas;
+    }
+
+    const canvas = await capturePanelSnapshot(panel);
+    searchSnapshotCache = { signature, canvas };
+
+    return canvas;
 };
 
 const clearSearchShadowRestore = () => {
@@ -486,7 +537,7 @@ const openSearchOverlay = async (mode = 'morph', originElement = null) => {
             panel.style.boxShadow = transparent;
             panel.style.opacity = '0';
 
-            const snapshot = await capturePanelSnapshot(panel);
+            const snapshot = await getSearchPanelSnapshot(panel);
 
             if (token !== searchOpenToken || !searchOverlayOpen.value) {
                 destroySearchGenie();
