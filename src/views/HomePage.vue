@@ -20,7 +20,6 @@
           class="position-relative"
           @overlay-open="lockSidebarForOverlay"
           @overlay-close="lockSidebarForOverlay"
-          @request-expand="openSidebarForSearch"
           @notifications-panel-open="handleNotificationsPanelOpen"
           @notifications-panel-close="handleNotificationsPanelClose"
         />
@@ -175,12 +174,6 @@ const openSidebarImmediately = () => {
   isSidebarOpen.value = true;
 };
 
-const openSidebarForSearch = async () => {
-  openSidebarImmediately();
-  await nextTick();
-  window.setTimeout(() => document.getElementById('searchQuery')?.focus(), 120);
-};
-
 const handleSidebarMouseLeave = () => {
   if (dashboardStore.editing) return;
   isPointerOverSidebar = false;
@@ -305,6 +298,11 @@ onBeforeUnmount(() => {
 }
 
 .sidebar {
+  /* Единый ритм раскрытия/закрытия: раскрываемся мягко и чуть дольше,
+     закрываемся быстрее, чтобы панель успевала за курсором. */
+  --sb-ease: cubic-bezier(0.32, 0.72, 0, 1);
+  --sb-open-duration: 460ms;
+  --sb-close-duration: 300ms;
   position: relative;
   height: 100dvh;
   overflow: visible;
@@ -339,12 +337,12 @@ onBeforeUnmount(() => {
   backdrop-filter: blur(28px) saturate(150%);
   -webkit-backdrop-filter: blur(28px) saturate(150%);
   transition:
-    width 0.42s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.42s cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 0.42s cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 0.28s ease;
+    width var(--sb-close-duration) var(--sb-ease),
+    transform var(--sb-close-duration) var(--sb-ease),
+    box-shadow var(--sb-close-duration) var(--sb-ease),
+    border-color 240ms ease;
   box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
-  will-change: width, transform, box-shadow;
+  will-change: width, transform;
 }
 
 .sidebar-shell::after {
@@ -361,7 +359,7 @@ onBeforeUnmount(() => {
     rgba(var(--p-blue-500-rgb), 0.22) 76%,
     transparent
   );
-  transition: opacity 0.35s ease 0.1s;
+  transition: opacity 220ms ease;
 }
 
 .sidebar-hovered .sidebar-shell {
@@ -372,20 +370,34 @@ onBeforeUnmount(() => {
   box-shadow:
     0 24px 56px rgba(17, 24, 39, 0.19),
     0 8px 24px rgba(var(--p-blue-500-rgb), 0.14);
+  transition:
+    width var(--sb-open-duration) var(--sb-ease),
+    transform var(--sb-open-duration) var(--sb-ease),
+    box-shadow var(--sb-open-duration) var(--sb-ease),
+    border-color 240ms ease;
 }
 
 .sidebar-hovered .sidebar-shell::after {
   opacity: 1;
+  transition: opacity 360ms ease 120ms;
 }
 
-.sidebar-hovered::after {
+/* Мягкая подсветка слева от панели: живёт постоянно, поэтому
+   плавно проявляется и гаснет вместе с раскрытием. */
+.sidebar::after {
   content: '';
   position: fixed;
   inset: 0;
   pointer-events: none;
   z-index: -1;
+  opacity: 0;
   background: radial-gradient(circle at 0 50%, rgba(var(--p-blue-500-rgb), 0.08), transparent 31%);
-  animation: sidebar-overlay-in 0.38s ease both;
+  transition: opacity var(--sb-close-duration) var(--sb-ease);
+}
+
+.sidebar-hovered::after {
+  opacity: 1;
+  transition-duration: var(--sb-open-duration);
 }
 
 /* Режим редактирования: сайдбар = палитра виджетов, форсируем раскрытие
@@ -402,11 +414,6 @@ onBeforeUnmount(() => {
 .sidebar-editing::after {
   content: none;
   display: none;
-}
-
-@keyframes sidebar-overlay-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
 }
 
 .sidebar-shell :deep(.sidebar-container) {
@@ -542,5 +549,14 @@ onBeforeUnmount(() => {
     padding: calc(env(safe-area-inset-top, 0px) + 0.7rem) 0.75rem 0.7rem;
   }
 
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar-shell,
+  .sidebar-shell::after,
+  .sidebar::after {
+    transition-duration: 1ms !important;
+    transition-delay: 0ms !important;
+  }
 }
 </style>

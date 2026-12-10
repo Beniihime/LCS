@@ -1,30 +1,20 @@
 <template>
     <button
-        v-if="isSideBarCollapse"
-        class="accent-trigger accent-trigger-collapsed"
-        type="button"
-        @click="togglePopover"
-        v-tooltip.right="'Тема оформления'"
-        :style="{ '--accent-preview': previewColor, '--accent-preview-gradient': previewGradient }"
-    >
-        <span class="accent-trigger-ring"></span>
-        <i class="pi pi-palette"></i>
-    </button>
-
-    <button
-        v-else
         class="accent-card"
+        :class="{ 'is-collapsed': isSideBarCollapse }"
         type="button"
+        aria-label="Тема оформления"
         @click="togglePopover"
+        v-tooltip.right="isSideBarCollapse ? 'Тема оформления' : ''"
         :style="{ '--accent-preview': previewColor, '--accent-preview-gradient': previewGradient }"
     >
-        <div class="accent-card-copy">
+        <span class="accent-card-icon" aria-hidden="true">
+            <span class="accent-trigger-ring"></span>
+            <i class="pi pi-palette"></i>
+        </span>
+        <span class="accent-card-copy">
             <span class="accent-eyebrow">Тема оформления</span>
-        </div>
-        <div class="accent-card-preview">
-            <span class="accent-card-glow"></span>
-            <span class="accent-card-dot"></span>
-        </div>
+        </span>
     </button>
 
     <Popover ref="popoverRef" class="accent-popover">
@@ -833,28 +823,86 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.accent-trigger,
 .accent-card {
-    border: 0;
-    cursor: pointer;
-}
-
-.accent-trigger {
+    --accent-ease: var(--sb-ease, cubic-bezier(0.32, 0.72, 0, 1));
+    --accent-duration: var(--sb-open-duration, 460ms);
     position: relative;
-    display: inline-flex;
+    display: flex;
     align-items: center;
-    justify-content: center;
+    gap: 0.75rem;
+    width: 100%;
+    height: 44px;
+    padding: 0 0.75rem 0 0.25rem;
+    border: 0;
+    border-radius: 12px;
+    text-align: left;
     color: var(--p-text-color);
-    background: rgba(255, 255, 255, 0.14);
-    transition: transform 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
+    background: transparent;
+    cursor: pointer;
+    overflow: hidden;
+    transition:
+        width var(--accent-duration) var(--accent-ease),
+        height var(--accent-duration) var(--accent-ease),
+        padding var(--accent-duration) var(--accent-ease),
+        gap var(--accent-duration) var(--accent-ease),
+        border-radius var(--accent-duration) var(--accent-ease),
+        background-color var(--accent-duration) var(--accent-ease),
+        transform 250ms ease;
+    -webkit-tap-highlight-color: transparent;
 }
 
-.accent-trigger:hover,
+.accent-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background:
+        linear-gradient(160deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.08)),
+        linear-gradient(135deg, rgba(8, 15, 28, 0.08), transparent 55%);
+    opacity: 1;
+    transition: opacity var(--accent-duration) var(--accent-ease);
+    pointer-events: none;
+}
+
+.accent-card.is-collapsed {
+    --accent-duration: var(--sb-close-duration, 300ms);
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    gap: 0;
+    border-radius: 16px;
+    background-color: rgba(255, 255, 255, 0.14);
+}
+
+.accent-card.is-collapsed::before {
+    opacity: 0;
+}
+
 .accent-card:hover {
     transform: translateY(-1px);
 }
 
-.accent-trigger-collapsed {
+.accent-card:focus-visible {
+    box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--p-primary-color) 46%, transparent);
+}
+
+.accent-card-icon {
+    position: relative;
+    z-index: 1;
+    flex: 0 0 auto;
+    width: 36px;
+    height: 36px;
+    display: grid;
+    place-items: center;
+    border-radius: 10px;
+    overflow: hidden;
+    transition:
+        width var(--accent-duration) var(--accent-ease),
+        height var(--accent-duration) var(--accent-ease),
+        border-radius var(--accent-duration) var(--accent-ease);
+}
+
+.accent-card.is-collapsed .accent-card-icon {
     width: 44px;
     height: 44px;
     border-radius: 16px;
@@ -862,80 +910,52 @@ onMounted(() => {
 
 .accent-trigger-ring {
     position: absolute;
-    inset: 5px;
-    border-radius: 12px;
+    inset: 0;
+    border-radius: inherit;
     background: var(--accent-preview-gradient);
-    opacity: 0.9;
+    opacity: 0.92;
 }
 
-.accent-trigger .pi {
+.accent-card-icon .pi {
     position: relative;
-    color: #fff;
     z-index: 1;
-    font-size: 1.1rem;
+    color: #fff;
+    font-size: 1.05rem;
     text-shadow: 0 1px 8px rgba(255, 255, 255, 0.25);
 }
 
-.accent-card {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 1rem;
-    width: 100%;
-    padding: 0.25rem 1rem;
-    border-radius: 12px;
-    text-align: left;
-    color: var(--p-text-color);
-    background:
-        linear-gradient(160deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.08)),
-        linear-gradient(135deg, rgba(8, 15, 28, 0.08), transparent 55%);
-    /* box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.25),
-        0 14px 35px rgba(12, 18, 28, 0.12); */
-}
-
 .accent-card-copy {
+    position: relative;
+    z-index: 1;
     display: flex;
     flex-direction: column;
-    gap: 0.2rem;
+    flex: 1 1 0;
     min-width: 0;
+    overflow: hidden;
+    opacity: 1;
+    transform: translateX(0);
+    filter: blur(0);
+    transition:
+        opacity 240ms var(--accent-ease) 70ms,
+        transform 380ms var(--accent-ease) 60ms,
+        filter 240ms ease 60ms;
 }
 
-.accent-card-copy small,
-.accent-eyebrow {
-    opacity: 0.72;
+.accent-card.is-collapsed .accent-card-copy {
+    opacity: 0;
+    transform: translateX(-8px);
+    filter: blur(2px);
+    transition-delay: 0ms;
 }
 
 .accent-eyebrow {
     font-size: 0.7rem;
-    letter-spacing: 0.14em;
+    font-weight: 600;
+    letter-spacing: 0.13em;
+    line-height: 1.1;
     text-transform: uppercase;
-}
-
-.accent-card-preview {
-    position: relative;
-    display: flex;
-    align-items: center;
-    gap: 0.55rem;
-    padding: 0.25rem 0.5rem;
-    border-radius: 999px;
-    overflow: hidden;
-}
-
-.accent-card-glow {
-    position: absolute;
-    inset: 0;
-    background: var(--accent-preview-gradient);
-    opacity: 0.32;
-}
-
-.accent-card-dot {
-    position: relative;
-    width: 0.95rem;
-    height: 0.95rem;
-    border-radius: 999px;
-    background: var(--accent-preview);
-    box-shadow: 0 0 18px color-mix(in srgb, var(--accent-preview) 48%, transparent);
+    white-space: nowrap;
+    opacity: 0.72;
 }
 
 .accent-editor {

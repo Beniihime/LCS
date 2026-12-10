@@ -1,9 +1,4 @@
 <template>
-    <SelectButton v-model="selectedTheme" optionValue="value" optionLabel="value" :options="themeOptions" class="mb-2 w-100" v-if="!isAuthPage && isSideBarCollapse === false">
-        <template #option="slotProps">
-            <i :class="slotProps.option.icon"></i>
-        </template>
-    </SelectButton>
     <button type="button" class="bt-inline" @click="themeToggle" v-if="isAuthPage && authInline">
         <span class="bt-inline-copy">
             <span class="bt-inline-label">Тема оформления</span>
@@ -19,9 +14,24 @@
             <span class="d-lg-none fs-6">{{ currentThemeLabel }}</span>
         </div>
     </div>
-    <div class="col-lg-auto" @click="themeToggle" v-if="isSideBarCollapse">
-        <div class="bt1" optionValue="value1" v-tooltip="'Сменить тему'">
-            <i :class="`pi ${ iconClass }`"></i>
+    <div v-else class="theme-switcher" :class="{ 'is-collapsed': isSideBarCollapse }">
+        <SelectButton
+            v-model="selectedTheme"
+            optionValue="value"
+            optionLabel="value"
+            :options="themeOptions"
+            class="theme-face theme-face-expanded w-100"
+            :class="{ 'is-hidden': isSideBarCollapse }"
+            :aria-hidden="isSideBarCollapse"
+        >
+            <template #option="slotProps">
+                <i :class="slotProps.option.icon"></i>
+            </template>
+        </SelectButton>
+        <div class="theme-face theme-face-collapsed" :class="{ 'is-hidden': !isSideBarCollapse }">
+            <div class="bt1" v-tooltip="'Сменить тему'" @click="themeToggle">
+                <i :class="`pi ${iconClass}`"></i>
+            </div>
         </div>
     </div>
 </template>
@@ -221,6 +231,45 @@ function themeToggle() {
     color: var(--p-blue-400);
     flex-shrink: 0;
     transition: background-color 0.35s ease, color 0.35s ease;
+}
+
+.theme-switcher {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    width: 100%;
+    height: 44px;
+    overflow: hidden;
+}
+
+.theme-face {
+    grid-area: 1 / 1;
+    align-self: center;
+    min-width: 0;
+    transform: scale(1);
+    transition:
+        opacity 220ms var(--sb-ease, cubic-bezier(0.32, 0.72, 0, 1)),
+        transform 260ms var(--sb-ease, cubic-bezier(0.32, 0.72, 0, 1)),
+        visibility 0s linear;
+}
+
+.theme-face-expanded {
+    width: 100%;
+}
+
+.theme-face-collapsed {
+    display: grid;
+    place-items: center;
+}
+
+.theme-face.is-hidden {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: scale(0.94);
+    transition:
+        opacity 150ms ease,
+        transform 220ms var(--sb-ease, cubic-bezier(0.32, 0.72, 0, 1)),
+        visibility 0s linear 220ms;
 }
 
 @media (max-width: 896px) {
