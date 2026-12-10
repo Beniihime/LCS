@@ -107,18 +107,6 @@ export function buildProjectShowcaseFullName(user) {
     ].filter(Boolean).join(' ') || 'Не указан';
 }
 
-export function resolveProjectInitiatorUserId(project) {
-    const candidates = [
-        project?.initiator?.user?.id,
-        project?.initiator?.id,
-        project?.projectInitiator?.user?.id,
-        project?.projectInitiator?.id,
-    ];
-
-    const value = candidates.find((candidate) => Number.isFinite(Number(candidate)));
-    return value === undefined ? null : Number(value);
-}
-
 export function isProjectInitiator(project, showcaseUserId) {
     if (!showcaseUserId) return false;
 
@@ -188,10 +176,6 @@ export function normalizeProjectJournal(payload) {
 
 export function describeProjectVisibility(project) {
     return project?.isPublic ? 'Опубликован' : 'Черновик';
-}
-
-export function formatProjectBoolean(value) {
-    return value ? 'Да' : 'Нет';
 }
 
 export function toIsoDate(value) {

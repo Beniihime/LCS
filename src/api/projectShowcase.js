@@ -132,22 +132,6 @@ export function initiateProject(payload) {
     return axiosInstance.post(`${PROJECT_SHOWCASE_BASE}/projects/initiate-project`, normalizedPayload);
 }
 
-export function getInitiatorTypes() {
-    if (USE_PROJECT_SHOWCASE_MOCK_DATA) {
-        return wrapMockResponse(projectShowcaseMocks.mockGetInitiatorTypes?.() ?? []);
-    }
-    return axiosInstance.get(`${PROJECT_SHOWCASE_BASE}/projects/initiator-types`);
-}
-
-export function getProjectShowcaseDepartmentsByPartOfName(partOfName = '') {
-    if (USE_PROJECT_SHOWCASE_MOCK_DATA) {
-        return wrapMockResponse(projectShowcaseMocks.mockGetDepartmentsByPartOfName?.(partOfName) ?? []);
-    }
-    return axiosInstance.get(`${PROJECT_SHOWCASE_BASE}/departments/by-part-of-name`, {
-        params: { partOfName },
-    });
-}
-
 export function createProjectSolution(payload) {
     if (USE_PROJECT_SHOWCASE_MOCK_DATA) {
         projectShowcaseMocks.mockCreateSolution?.(payload);

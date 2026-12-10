@@ -37,10 +37,6 @@ export function getAuthorPosts(params = {}) {
     return axiosInstance.get(`${NEWS_BASE}/posts/authors`, { params });
 }
 
-export function getAuthorPostsByAuthor(authorId, params = {}) {
-    return axiosInstance.get(`${NEWS_BASE}/su/posts/authors/${authorId}`, { params });
-}
-
 export function getPost(postId, options = {}) {
     const path = options.su ? `${NEWS_BASE}/su/posts/${postId}` : `${NEWS_BASE}/posts/${postId}`;
     return axiosInstance.get(path);
@@ -177,12 +173,6 @@ export function addMediaToComment(commentId, mediaIds = [], authorId = null) {
 export function softDeleteComment(commentId, options = {}) {
     const path = options.su ? `${NEWS_BASE}/su/comments/soft-delete/${commentId}` : `${NEWS_BASE}/comments/soft-delete/${commentId}`;
     return axiosInstance.put(path);
-}
-
-export function addCommentReaction(commentId, emojiId) {
-    return axiosInstance.post(`${NEWS_BASE}/comments/add-reaction/${commentId}`, null, {
-        params: { emojiId },
-    });
 }
 
 export function uploadMedia(payload) {

@@ -65,10 +65,6 @@ function createLogoutOverlay() {
     return overlay;
 }
 
-export function useLogoutTransitionState() {
-    return logoutTransitionState;
-}
-
 export async function runLogoutClipTransition(navigate) {
     if (logoutTransitionState.phase !== 'idle') return;
     if (typeof navigate !== 'function') return;

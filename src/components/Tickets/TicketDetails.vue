@@ -470,7 +470,7 @@
 </template>
 
 <script setup>
-import { ref, watch, computed, onMounted } from 'vue';
+import { ref, watch, computed } from 'vue';
 import axiosInstance from '@/utils/axios.js';
 import { useToast } from 'primevue/usetoast';
 import { useTicket } from './composables/useTicket.js';

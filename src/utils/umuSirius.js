@@ -44,18 +44,6 @@ export function formatUmuDisplayDate(value) {
     return `${day}.${month}.${year}`;
 }
 
-export function toUmuDateOnly(value) {
-    const date = parseUmuDate(value);
-    if (!date) return null;
-
-    return {
-        year: date.getFullYear(),
-        month: date.getMonth() + 1,
-        day: date.getDate(),
-        dayOfWeek: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][date.getDay()],
-    };
-}
-
 export function buildExecutorFullName(executor) {
     return [executor?.lastName, executor?.firstName, executor?.middleName].filter(Boolean).join(' ');
 }

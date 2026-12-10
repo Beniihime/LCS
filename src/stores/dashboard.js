@@ -11,7 +11,6 @@ import {
 import { applyThemeMode, getSavedThemeMode } from '@/utils/themeMode.js';
 import { getSessionUserId } from '@/utils/TokenService';
 import {
-    applyAccentTheme,
     saveAccentThemePreference,
     clearAccentThemePreference,
     syncPrimaryTheme,

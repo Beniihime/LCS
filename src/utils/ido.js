@@ -3,10 +3,6 @@ import { isLecturer } from '@/utils/roles.js';
 
 const TEACHER_ROLE_MATCHER = /(преподав|доцент|професс|ассистент|старш(?:ий|ая)\s+преподав|ппс)/i;
 
-export function getIdoUserRole(currentUser, permissionStore) {
-    return getIdoAvailableRoles(currentUser, permissionStore)[0] || 'employer-lks';
-}
-
 export function getIdoAvailableRoles(currentUser, permissionStore) {
     const hasSuAccess = permissionStore?.hasPermission(idoSuResource, 'Read')
         || permissionStore?.hasPermission(idoSuResource, 'Update');

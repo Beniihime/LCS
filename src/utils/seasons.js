@@ -31,21 +31,6 @@ export const getSeasonName = (season) => {
 };
 
 /**
-    * Получает путь к фоновому изображению для сезона
-    * @param {string} season - Код сезона
-    * @returns {string} - Путь к изображению
-*/
-export const getSeasonBackground = (season) => {
-    const backgrounds = {
-        'winter': '/src/assets/backgrounds/winter.webp',
-        'spring': '/src/assets/backgrounds/spring.webp',
-        'summer': '/src/assets/backgrounds/summer.webp',
-        'autumn': '/src/assets/backgrounds/autumn.webp'
-    };
-    return backgrounds[season] || backgrounds.winter;
-};
-
-/**
     * Получает путь к иконке сезона
     * @param {string} season - Код сезона
     * @returns {string} - Путь к иконке
@@ -58,28 +43,4 @@ export const getSeasonIcon = (season) => {
         'autumn': 'pi pi-cloud'
     };
     return icons[season] || 'pi pi-question-circle';
-};
-
-/**
-    * Получает градиент для сезона
-    * @param {string} season - Код сезона
-    * @returns {string} - CSS градиент
-*/
-export const getSeasonGradient = (season) => {
-    const gradients = {
-        'winter': 'linear-gradient(to bottom, rgba(173, 216, 230, 0.1), rgba(240, 248, 255, 0.8))',
-        'spring': 'linear-gradient(to bottom, rgba(152, 251, 152, 0.1), rgba(240, 255, 240, 0.8))',
-        'summer': 'linear-gradient(to bottom, rgba(255, 215, 0, 0.1), rgba(255, 250, 205, 0.8))',
-        'autumn': 'linear-gradient(to bottom, rgba(255, 140, 0, 0.1), rgba(255, 228, 196, 0.8))'
-    };
-    return gradients[season] || gradients.winter;
-};
-
-/**
-    * Получает цвет акцента для сезона
-    * @param {string} season - Код сезона
-    * @returns {string} - CSS переменная цвета
-*/
-export const getSeasonAccentColor = (season) => {
-    return 'var(--p-primary-color)';
 };

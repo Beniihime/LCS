@@ -12,12 +12,3 @@ export const getMethodSeverity = (method) => {
 export const formatDate = (dateString) => {
     return formatDateRuShort(dateString, '-');
 };
-
-// Декоратор с debounce
-export const createDebounceFunction = (callback, delay = 500) => {
-    let timer;
-    return (...args) => {
-        clearTimeout(timer);
-        timer = setTimeout(() => callback(...args), delay);
-    };
-};

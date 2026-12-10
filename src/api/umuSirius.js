@@ -12,11 +12,6 @@ export function getUmuSiriusExecutors(isUmuEmployee, payload) {
     return axiosInstance.post(endpoint, payload);
 }
 
-export function getUmuSiriusExecutor(id, isUmuEmployee = false) {
-    const endpoint = isUmuEmployee ? `${base}/executors/${id}/umu` : `${base}/executors/${id}`;
-    return axiosInstance.get(endpoint);
-}
-
 export function createUmuSiriusExecutor(payload) {
     return axiosInstance.post(`${base}/executors`, payload);
 }
@@ -35,11 +30,6 @@ export function getUmuSiriusPersonalDataAgreements(executorId, isUmuEmployee = f
 export function getUmuSiriusAgreements(isUmuEmployee, payload) {
     const endpoint = isUmuEmployee ? `${base}/agreements/umu/by-filters` : `${base}/agreements/by-filters`;
     return axiosInstance.post(endpoint, payload);
-}
-
-export function getUmuSiriusAgreement(id, isUmuEmployee = false) {
-    const endpoint = isUmuEmployee ? `${base}/agreements/${id}/umu` : `${base}/agreements/${id}`;
-    return axiosInstance.get(endpoint);
 }
 
 export function createUmuSiriusAgreement(payload) {

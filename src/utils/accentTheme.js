@@ -362,8 +362,6 @@ export const getAccentThemePreference = () => {
     }
 };
 
-export const hasCustomAccentTheme = () => Boolean(getAccentThemePreference());
-
 export const applySmartTextContrast = () => {
     if (typeof document === 'undefined') return;
     const root = document.documentElement;
