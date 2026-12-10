@@ -66,6 +66,7 @@ export const snapshotCategory = (data) => ({
     isActive: data.isActive,
     scoreLifeTime: data.scoreLifeTime,
     responsibleIds: [...(data.responsibleIds || [])],
+    managers: [...(data.managers || [])],
 });
 
 export const toClientModel = (client) => ({
@@ -73,6 +74,7 @@ export const toClientModel = (client) => ({
     name: client.name ?? '',
     key: client.key ?? '',
     isActive: Boolean(client.isActive),
+    createdAt: client.createdAt ?? null,
 });
 
 export const snapshotClient = (client) => ({
