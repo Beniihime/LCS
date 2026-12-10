@@ -107,10 +107,8 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useToast } from 'primevue/usetoast';
 import { useRouter } from 'vue-router';
-import { saveAuthData, startTokenWorker } from '@/utils/TokenService';
 import { enableGuestMode, isGuestMode } from '@/utils/auth.js';
 import axiosInstance from '@/utils/axios.js';
-import { playSplashAndNavigate } from '@/composables/splashTransition';
 import ThemeSwitcher from '@/components/Utils/ThemeSwitcher.vue';
 import slide1 from '@/assets/backgrounds/slide1.webp';
 import slide2 from '@/assets/backgrounds/slide2.webp';

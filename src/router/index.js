@@ -1,5 +1,5 @@
 import { createMemoryHistory, createRouter, createWebHistory } from "vue-router";
-import { isAuthenticated } from "@/utils/auth";
+import { isAuthenticated, isGuestMode } from "@/utils/auth";
 import { usePermissionStore } from '@/stores/permissions.js';
 import { ensureAuthSession, isSessionExpiredFlag, isLocalAuthBypassActive } from "@/utils/TokenService";
 import { ENABLE_PROJECT_OFFICE } from '@/config/features.js';
@@ -648,7 +648,7 @@ router.beforeEach(async (to, from) => {
     const isPublicRoute = to.matched.some(record => record.meta.public);
     const requiresAuthRoute = !isPublicRoute && to.matched.some(record => record.meta.requiresAuth);
 
-    if (isLocalAuthBypassActive()) {
+    if (isLocalAuthBypassActive() && !isGuestMode()) {
         return true;
     }
 

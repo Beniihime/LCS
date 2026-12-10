@@ -2,17 +2,19 @@ import { isAuthenticated as isSessionAuthenticated, isLocalAuthBypassActive } fr
 
 const GUEST_MODE_KEY = 'lcsGuestMode';
 
-export const isAuthenticated = () => isLocalAuthBypassActive() || isSessionAuthenticated();
-
-export const isLocalAuthBypass = isLocalAuthBypassActive;
-
 export const isGuestMode = () => {
     try {
-        return !isAuthenticated() && localStorage.getItem(GUEST_MODE_KEY) === '1';
+        return localStorage.getItem(GUEST_MODE_KEY) === '1';
     } catch {
         return false;
     }
 };
+
+export const isAuthenticated = () => (
+    !isGuestMode() && (isLocalAuthBypassActive() || isSessionAuthenticated())
+);
+
+export const isLocalAuthBypass = isLocalAuthBypassActive;
 
 export const enableGuestMode = () => {
     try {

@@ -48,6 +48,7 @@ import { useAppNavigation } from '@/composables/useAppNavigation.js';
 import ServicesCatalogModal from '@/components/ServicesCatalogModal.vue';
 import { buildLibrarySystemItems } from '@/config/librarySystems.js';
 import { PUBLIC_NAV_ITEMS } from '@/config/publicNavigation.js';
+import { disableGuestMode } from '@/utils/auth.js';
 import MaxLogo from '@/assets/logo/Max.svg';
 
 const props = defineProps({
@@ -222,6 +223,10 @@ const handleAction = async (item) => {
     if (item.id === 'services') {
         servicesVisible.value = true;
         return;
+    }
+
+    if (item.id === 'login') {
+        disableGuestMode();
     }
 
     if (route.path !== item.path) {
