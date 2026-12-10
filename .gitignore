@@ -28,3 +28,4 @@ src/mocks/tickets.js
 *.sw?
 stats.html
 *.zip
+.playwright-cli
