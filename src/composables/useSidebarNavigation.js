@@ -3,6 +3,8 @@ import { useAppNavigation } from '@/composables/useAppNavigation.js';
 import { buildLibrarySystemItems } from '@/config/librarySystems.js';
 import { PUBLIC_NAV_ITEMS } from '@/config/publicNavigation.js';
 import MaxLogo from '@/assets/logo/Max.svg';
+import VkLogo from '@/assets/logo/vk.svg';
+import RtLogo from '@/assets/logo/rt.svg';
 
 const withSection = (items, section) => (Array.isArray(items?.value)
     ? items.value.map((item) => ({ ...item, section }))
@@ -129,10 +131,10 @@ export function useSidebarNavigation(isGuest) {
         items.push({ id: 'max-bot', name: 'Чат-бот MAX', badge: 'Платформа', icon: 'pi pi-globe', iconSrc: MaxLogo, description: 'Доступ к сервисам ЛК в мессенджере MAX', path: 'https://max.ru/sibadilk_bot' });
 
         const oficial_chanels = [
-            { id: 'max-oficial-chanel', name: 'Канал СибАДИ в MAX', badge: 'Платформа', icon: 'pi pi-globe', description: 'Официальный канал Федерального государственного бюджетного образовательного учреждения высшего образования «Сибирский государственный автомобильно-дорожный университет (СибАДИ)»', path: 'https://max.ru/id5502029210_biz' },
+            { id: 'max-oficial-chanel', name: 'Канал СибАДИ в MAX', badge: 'Платформа', icon: 'pi pi-globe', iconSrc: MaxLogo, description: 'Официальный канал Федерального государственного бюджетного образовательного учреждения высшего образования «Сибирский государственный автомобильно-дорожный университет (СибАДИ)»', path: 'https://max.ru/id5502029210_biz' },
             { id: 'telegram-oficial-chanel', name: 'Канал СибАДИ в Telegram', badge: 'Платформа', icon: 'pi pi-telegram', description: 'Официальный канал Федерального государственного бюджетного образовательного учреждения высшего образования «Сибирский государственный автомобильно-дорожный университет (СибАДИ)»', path: 'https://t.me/sibadilife' },
-            { id: 'vk-oficial-chanel', name: 'Сообщество СибАДИ в ВК', badge: 'Платформа', icon: 'pi pi-globe', description: 'Официальная страница Федерального государственного бюджетного образовательного учреждения высшего образования «Сибирский государственный автомобильно-дорожный университет (СибАДИ)»', path: 'https://vk.ru/sibadilife' },
-            { id: 'rutube-oficial-chanel', name: 'Канал на Рутуб', badge: 'Платформа', icon: 'pi pi-globe', description: 'Официальный канал Сибирского государственного автомобильно-дорожного университета (СибАДИ)', path: 'https://rutube.ru/channel/23787619/' },
+            { id: 'vk-oficial-chanel', name: 'Сообщество СибАДИ в ВК', badge: 'Платформа', icon: 'pi pi-globe', iconSrc: VkLogo, description: 'Официальная страница Федерального государственного бюджетного образовательного учреждения высшего образования «Сибирский государственный автомобильно-дорожный университет (СибАДИ)»', path: 'https://vk.ru/sibadilife' },
+            { id: 'rutube-oficial-chanel', name: 'Канал на Рутуб', badge: 'Платформа', icon: 'pi pi-globe', iconSrc: RtLogo, description: 'Официальный канал Сибирского государственного автомобильно-дорожного университета (СибАДИ)', path: 'https://rutube.ru/channel/23787619/' },
         ];
 
         items.push({
