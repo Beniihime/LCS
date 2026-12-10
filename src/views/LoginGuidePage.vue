@@ -43,19 +43,19 @@
 </template>
 
 <script setup>
-import step01 from '@/assets/instructions/login-guide/step-01.png';
-import step02 from '@/assets/instructions/login-guide/step-02.png';
-import step03 from '@/assets/instructions/login-guide/step-03.png';
-import step04 from '@/assets/instructions/login-guide/step-04.png';
-import step05 from '@/assets/instructions/login-guide/step-05.png';
-import step06 from '@/assets/instructions/login-guide/step-06.png';
-import step07 from '@/assets/instructions/login-guide/step-07.png';
-import step07Note from '@/assets/instructions/login-guide/step-07-note.png';
-import step09 from '@/assets/instructions/login-guide/step-09.png';
-import step10 from '@/assets/instructions/login-guide/step-10.png';
-import step12 from '@/assets/instructions/login-guide/step-12.png';
-import step13 from '@/assets/instructions/login-guide/step-13.png';
-import step14 from '@/assets/instructions/login-guide/step-14.png';
+import step01 from '@/assets/instructions/login-guide/step-01.webp';
+import step02 from '@/assets/instructions/login-guide/step-02.webp';
+import step03 from '@/assets/instructions/login-guide/step-03.webp';
+import step04 from '@/assets/instructions/login-guide/step-04.webp';
+import step05 from '@/assets/instructions/login-guide/step-05.webp';
+import step06 from '@/assets/instructions/login-guide/step-06.webp';
+import step07 from '@/assets/instructions/login-guide/step-07.webp';
+import step07Note from '@/assets/instructions/login-guide/step-07-note.webp';
+import step09 from '@/assets/instructions/login-guide/step-09.webp';
+import step10 from '@/assets/instructions/login-guide/step-10.webp';
+import step12 from '@/assets/instructions/login-guide/step-12.webp';
+import step13 from '@/assets/instructions/login-guide/step-13.webp';
+import step14 from '@/assets/instructions/login-guide/step-14.webp';
 
 const steps = [
     {
