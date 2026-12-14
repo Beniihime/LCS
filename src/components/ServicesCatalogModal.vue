@@ -4,6 +4,7 @@
         header="Сервисы"
         modal
         :dismissableMask="true"
+        :closeOnEscape="false"
         :style="{ width: 'min(96vw, 1360px)' }"
         class="services-catalog-modal"
         @update:visible="emit('update:visible', $event)"
@@ -144,7 +145,7 @@
 </template>
 
 <script setup>
-import { computed, ref } from 'vue';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { usePermissionStore } from '@/stores/permissions.js';
 import { useNotificationStore } from '@/stores/notifications.js';
@@ -290,6 +291,34 @@ const closeModal = () => {
 const goBack = () => {
     activeParent.value = parentStack.value.pop() ?? null;
 };
+
+const handleEscape = (event) => {
+    if (event.key !== 'Escape' || libraryCardVisible.value) return;
+    event.preventDefault();
+
+    if (activeParent.value) {
+        goBack();
+        return;
+    }
+
+    closeModal();
+};
+
+watch(
+    () => props.visible,
+    (visible) => {
+        if (visible) {
+            document.addEventListener('keydown', handleEscape);
+        } else {
+            document.removeEventListener('keydown', handleEscape);
+        }
+    },
+    { immediate: true }
+);
+
+onBeforeUnmount(() => {
+    document.removeEventListener('keydown', handleEscape);
+});
 
 const openItem = (item) => {
     if (item.action === 'library-card') {
