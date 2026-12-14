@@ -88,6 +88,20 @@
             </template>
 
             <template v-else-if="viewMode === 'management'">
+                <section v-if="canAdmin" class="events-section">
+                    <EventFeedRow
+                        title="Все мероприятия"
+                        subtitle="Включая мероприятия, созданные другими"
+                        :events="allFeedEvents"
+                        :show-all-label="hasMoreAllEvents ? 'Все мероприятия' : ''"
+                        :editable="true"
+                        @open="openEvent"
+                        @preview="openEvent"
+                        @edit="openEdit"
+                        @show-all="openManageList('all')"
+                    />
+                </section>
+
                 <section v-if="canManage || canAdmin" class="events-section">
                     <EventFeedRow
                         title="Мои мероприятия"
@@ -449,9 +463,11 @@ const {
     suggestedFeedEvents,
     acceptedFeedEvents,
     rejectedFeedEvents,
+    allFeedEvents,
     hasMoreSuggested,
     hasMoreAccepted,
     hasMoreRejected,
+    hasMoreAllEvents,
     manualCheckInFeedEvents,
     hasMoreManualCheckIn,
     canManage,

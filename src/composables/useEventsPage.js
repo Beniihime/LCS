@@ -78,9 +78,11 @@ export const useEventsPage = () => {
     const adminSuggestedSource = ref([]);
     const adminAcceptedSource = ref([]);
     const adminRejectedSource = ref([]);
+    const allEventsSource = ref([]);
     const adminSuggestedTotal = ref(0);
     const adminAcceptedTotal = ref(0);
     const adminRejectedTotal = ref(0);
+    const allEventsTotal = ref(0);
     const manualCheckInSource = ref([]);
     const manualCheckInTotal = ref(0);
     const managementLoading = ref(false);
@@ -195,9 +197,11 @@ export const useEventsPage = () => {
     const suggestedFeedEvents = computed(() => adminSuggestedSource.value);
     const acceptedFeedEvents = computed(() => adminAcceptedSource.value);
     const rejectedFeedEvents = computed(() => adminRejectedSource.value);
+    const allFeedEvents = computed(() => allEventsSource.value);
     const hasMoreSuggested = computed(() => adminSuggestedTotal.value > adminSuggestedSource.value.length);
     const hasMoreAccepted = computed(() => adminAcceptedTotal.value > adminAcceptedSource.value.length);
     const hasMoreRejected = computed(() => adminRejectedTotal.value > adminRejectedSource.value.length);
+    const hasMoreAllEvents = computed(() => allEventsTotal.value > allEventsSource.value.length);
 
     const manualCheckInFeedEvents = computed(() => manualCheckInSource.value);
     const hasMoreManualCheckIn = computed(() => manualCheckInTotal.value > manualCheckInSource.value.length);
@@ -341,9 +345,9 @@ export const useEventsPage = () => {
         }
     };
 
-    const loadAdminStatusFeed = async (statement, target, total) => {
+    const loadAdminFeed = async (filters, target, total) => {
         try {
-            const response = await getAdminEvents({ Statement: [statement] }, 1, MANAGEMENT_FEED_SIZE);
+            const response = await getAdminEvents(filters, 1, MANAGEMENT_FEED_SIZE);
             target.value = normalizeEvents(response.entities ?? []);
             total.value = response.countEntities ?? target.value.length;
         } catch {
@@ -370,9 +374,10 @@ export const useEventsPage = () => {
         const requests = [];
 
         if (canAdmin.value) {
-            requests.push(loadAdminStatusFeed('Suggested', adminSuggestedSource, adminSuggestedTotal));
-            requests.push(loadAdminStatusFeed('Accepted', adminAcceptedSource, adminAcceptedTotal));
-            requests.push(loadAdminStatusFeed('Rejected', adminRejectedSource, adminRejectedTotal));
+            requests.push(loadAdminFeed({}, allEventsSource, allEventsTotal));
+            requests.push(loadAdminFeed({ Statement: ['Suggested'] }, adminSuggestedSource, adminSuggestedTotal));
+            requests.push(loadAdminFeed({ Statement: ['Accepted'] }, adminAcceptedSource, adminAcceptedTotal));
+            requests.push(loadAdminFeed({ Statement: ['Rejected'] }, adminRejectedSource, adminRejectedTotal));
         }
 
         if (canCheckIn.value) {
@@ -453,9 +458,11 @@ export const useEventsPage = () => {
         suggestedFeedEvents,
         acceptedFeedEvents,
         rejectedFeedEvents,
+        allFeedEvents,
         hasMoreSuggested,
         hasMoreAccepted,
         hasMoreRejected,
+        hasMoreAllEvents,
         manualCheckInFeedEvents,
         hasMoreManualCheckIn,
         managementLoading,

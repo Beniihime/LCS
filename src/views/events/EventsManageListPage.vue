@@ -105,6 +105,13 @@ import { countLabel } from '@/utils/events.js';
 const PAGE_SIZE = 10;
 
 const SCOPES = {
+    all: {
+        title: 'Все мероприятия',
+        emptyText: 'Мероприятий пока нет.',
+        editable: true,
+        statement: null,
+        loader: getAdminEvents,
+    },
     'manual-checkin': {
         title: 'Управление посещением',
         emptyText: 'Мероприятий для ручной отметки посещения пока нет.',

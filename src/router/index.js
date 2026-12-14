@@ -262,7 +262,7 @@ const routes = [
                             : { path: '/noAccess' };
                     }
 
-                    if (['suggested', 'accepted', 'rejected'].includes(scope)) {
+                    if (['all', 'suggested', 'accepted', 'rejected'].includes(scope)) {
                         return permissionStore.hasPermission('Events_Event_Admin', 'Read')
                             ? true
                             : { path: '/noAccess' };
