@@ -139,22 +139,26 @@
 
                 <div class="schedule-day-list">
                     <article
-                        v-for="lesson in day.lessons"
-                        :key="lesson.код"
+                        v-for="slot in day.lessons"
+                        :key="slot.key"
                         class="schedule-lesson-card"
-                        :style="{ '--lesson-accent': lessonAccent(lesson) }"
+                        :style="{ '--lesson-accent': lessonAccent(slot.lesson) }"
                     >
                         <div class="schedule-lesson-time">
-                            <span class="schedule-lesson-number">{{ lesson.номерЗанятия }}</span>
-                            <span class="schedule-lesson-start">{{ formatTime(lesson.начало) }}</span>
-                            <span class="schedule-lesson-end">{{ formatTime(lesson.конец) }}</span>
+                            <span class="schedule-lesson-number">{{ slot.lesson.номерЗанятия }}</span>
+                            <span class="schedule-lesson-start">{{ formatTime(slot.lesson.начало) }}</span>
+                            <span class="schedule-lesson-end">{{ formatTime(slot.lesson.конец) }}</span>
                         </div>
 
                         <div class="schedule-lesson-body">
                             <div class="schedule-lesson-heading">
-                                <h2 class="schedule-lesson-title">
-                                    {{ cleanDiscipline(lesson.дисциплина).cleanedDiscipline }}
-                                </h2>
+                                <h2 class="schedule-lesson-title">{{ slotTitle(slot) }}</h2>
+                                <span
+                                    v-if="slot.isCombined && sameSlotType(slot)"
+                                    class="schedule-lesson-type"
+                                >
+                                    {{ sameSlotType(slot) }}
+                                </span>
                                 <Button
                                     type="button"
                                     size="small"
@@ -162,54 +166,91 @@
                                     variant="text"
                                     rounded
                                     aria-label="Действия с занятием"
-                                    @click="toggle(lesson.код, $event)"
+                                    @click="toggle(slot.key, $event)"
                                 />
-                                <Popover :ref="(el) => setPopoverRef(el, lesson.код)">
+                                <Popover :ref="(el) => setPopoverRef(el, slot.key)">
                                     <div class="schedule-lesson-actions">
-                                        <template v-if="entityType !== 'group' && lesson.группа">
-                                            <Button
-                                                v-for="group in lessonGroups(lesson)"
-                                                :key="`${lesson.код}-group-${group}`"
-                                                text
-                                                @click="openGroup(lesson, group)"
-                                            >
-                                                Расписание {{ group }}
-                                            </Button>
-                                        </template>
                                         <Button
-                                            v-if="entityType !== 'teacher' && lesson.преподаватель"
+                                            v-for="action in slotGroupActions(slot)"
+                                            :key="`${slot.key}-group-${action.group}`"
                                             text
-                                            @click="openTeacher(lesson)"
+                                            @click="openGroup(action.lesson, action.group)"
                                         >
-                                            Расписание {{ lesson.преподаватель }}
+                                            Расписание {{ action.group }}
                                         </Button>
                                         <Button
-                                            v-if="entityType !== 'room' && lesson.аудитория"
+                                            v-for="action in slotTeacherActions(slot)"
+                                            :key="`${slot.key}-teacher-${action.teacher}`"
                                             text
-                                            @click="openRoom(lesson)"
+                                            @click="openTeacher(action.lesson)"
                                         >
-                                            Расписание {{ lesson.аудитория }}
+                                            Расписание {{ action.teacher }}
+                                        </Button>
+                                        <Button
+                                            v-for="action in slotRoomActions(slot)"
+                                            :key="`${slot.key}-room-${action.room}`"
+                                            text
+                                            @click="openRoom(action.lesson)"
+                                        >
+                                            Расписание {{ action.room }}
                                         </Button>
                                     </div>
                                 </Popover>
                             </div>
 
-                            <div class="schedule-lesson-meta">
+                            <div v-if="!slot.isCombined" class="schedule-lesson-meta">
                                 <span
-                                    v-if="cleanDiscipline(lesson.дисциплина).type"
+                                    v-if="cleanDiscipline(slot.lesson.дисциплина).type"
                                     class="schedule-lesson-type"
                                 >
-                                    {{ cleanDiscipline(lesson.дисциплина).type }}
+                                    {{ cleanDiscipline(slot.lesson.дисциплина).type }}
                                 </span>
                                 <span
-                                    v-for="item in lessonMeta(lesson)"
-                                    :key="`${lesson.код}-${item.text}`"
+                                    v-for="item in lessonMeta(slot.lesson)"
+                                    :key="`${slot.key}-${item.text}`"
                                     class="schedule-lesson-meta-item"
                                 >
                                     <i :class="item.icon"></i>
                                     {{ item.text }}
                                 </span>
                             </div>
+
+                            <template v-else>
+                                <div class="schedule-lesson-variants">
+                                    <div
+                                        v-for="(variant, index) in slot.lessons"
+                                        :key="variant.код || `${slot.key}-variant-${index}`"
+                                        class="schedule-lesson-variant"
+                                    >
+                                        <span
+                                            v-if="variant.subgroup !== null"
+                                            class="schedule-subgroup-badge"
+                                        >
+                                            п/г {{ variant.subgroup }}
+                                        </span>
+                                        <span
+                                            v-if="!slot.sameDiscipline"
+                                            class="schedule-variant-title"
+                                        >
+                                            {{ cleanDiscipline(variant.дисциплина).cleanedDiscipline }}
+                                        </span>
+                                        <span
+                                            v-if="!slot.sameDiscipline && variantType(variant)"
+                                            class="schedule-lesson-type"
+                                        >
+                                            {{ variantType(variant) }}
+                                        </span>
+                                        <span
+                                            v-for="item in lessonMeta(variant)"
+                                            :key="`${variant.код}-${item.text}`"
+                                            class="schedule-lesson-meta-item"
+                                        >
+                                            <i :class="item.icon"></i>
+                                            {{ item.text }}
+                                        </span>
+                                    </div>
+                                </div>
+                            </template>
                         </div>
                     </article>
                 </div>
@@ -257,6 +298,7 @@ import {
     SCHEDULE_TYPE_TEACHER,
 } from '@/utils/scheduleStorage.js';
 import { formatDateRuLong as formatDate, formatRuWeekdayCapitalized } from '@/utils/date.js';
+import { groupLessonsBySlot } from '@/utils/schedule.js';
 
 const props = defineProps({
     entityType: {
@@ -352,9 +394,9 @@ const filteredLessons = computed(() => {
 const groupedDays = computed(() => {
     const grouped = new Map();
 
-    filteredLessons.value.forEach((lesson) => {
-        if (!grouped.has(lesson.дата)) grouped.set(lesson.дата, []);
-        grouped.get(lesson.дата).push(lesson);
+    groupLessonsBySlot(filteredLessons.value).forEach((slot) => {
+        if (!grouped.has(slot.lesson.дата)) grouped.set(slot.lesson.дата, []);
+        grouped.get(slot.lesson.дата).push(slot);
     });
 
     return [...grouped.entries()]
@@ -362,7 +404,7 @@ const groupedDays = computed(() => {
         .map(([date, lessons]) => ({
             date,
             lessons: [...lessons].sort((first, second) => (
-                (Number(first.номерЗанятия) || 0) - (Number(second.номерЗанятия) || 0)
+                (Number(first.lesson.номерЗанятия) || 0) - (Number(second.lesson.номерЗанятия) || 0)
             )),
         }));
 });
@@ -410,6 +452,65 @@ const lessonMeta = (lesson) => {
     }
 
     return items;
+};
+
+const slotTitle = (slot) => {
+    if (!slot.isCombined) {
+        return cleanDiscipline(slot.lesson.дисциплина).cleanedDiscipline;
+    }
+
+    if (slot.sameDiscipline) {
+        return cleanDiscipline(slot.lesson.baseDiscipline).cleanedDiscipline;
+    }
+
+    return slot.hasSubgroups ? 'Подгруппы' : 'Несколько занятий';
+};
+
+const sameSlotType = (slot) => (
+    slot.isCombined && slot.sameDiscipline
+        ? cleanDiscipline(slot.lesson.дисциплина).type
+        : ''
+);
+
+const variantType = (variant) => cleanDiscipline(variant.дисциплина).type;
+
+const collectSlotActions = (slot, field) => {
+    const actions = new Map();
+
+    slot.lessons.forEach((lesson) => {
+        const value = lesson[field];
+        if (value && !actions.has(value)) actions.set(value, lesson);
+    });
+
+    return [...actions.entries()].map(([value, lesson]) => ({ value, lesson }));
+};
+
+const slotGroupActions = (slot) => {
+    if (props.entityType === 'group') return [];
+
+    const actions = new Map();
+
+    slot.lessons.forEach((lesson) => {
+        lessonGroups(lesson).forEach((group) => {
+            if (!actions.has(group)) actions.set(group, lesson);
+        });
+    });
+
+    return [...actions.entries()].map(([group, lesson]) => ({ group, lesson }));
+};
+
+const slotTeacherActions = (slot) => {
+    if (props.entityType === 'teacher') return [];
+
+    return collectSlotActions(slot, 'преподаватель')
+        .map(({ value, lesson }) => ({ teacher: value, lesson }));
+};
+
+const slotRoomActions = (slot) => {
+    if (props.entityType === 'room') return [];
+
+    return collectSlotActions(slot, 'аудитория')
+        .map(({ value, lesson }) => ({ room: value, lesson }));
 };
 
 const lessonsCountLabel = (count) => {
@@ -785,7 +886,7 @@ onMounted(fetchAvailableDates);
 .schedule-days {
     display: flex;
     flex-direction: column;
-    gap: 1.5rem;
+    gap: 1.1rem;
     margin-top: 1.25rem;
 }
 
@@ -837,7 +938,7 @@ onMounted(fetchAvailableDates);
 .schedule-day-list {
     display: flex;
     flex-direction: column;
-    gap: 0.65rem;
+    gap: 0.5rem;
 }
 
 .schedule-lesson-card {
@@ -950,6 +1051,48 @@ onMounted(fetchAvailableDates);
     flex-shrink: 0;
     color: var(--p-primary-color);
     font-size: 0.68rem;
+}
+
+.schedule-lesson-heading .schedule-lesson-type {
+    flex-shrink: 0;
+    margin-top: 0.05rem;
+    white-space: nowrap;
+}
+
+.schedule-lesson-variants {
+    display: flex;
+    flex-direction: column;
+    margin-top: 0.3rem;
+}
+
+.schedule-lesson-variant {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem 0.5rem;
+    padding: 0.32rem 0;
+}
+
+.schedule-lesson-variant + .schedule-lesson-variant {
+    border-top: 1px dashed color-mix(in srgb, var(--lesson-accent, var(--p-primary-color)) 12%, var(--p-grey-4));
+}
+
+.schedule-subgroup-badge {
+    padding: 0.12rem 0.4rem;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--lesson-accent, var(--p-primary-color)) 12%, transparent);
+    color: var(--lesson-accent, var(--p-primary-color));
+    font-size: 0.66rem;
+    font-weight: 800;
+    line-height: 1.3;
+    white-space: nowrap;
+}
+
+.schedule-variant-title {
+    font-size: 0.8rem;
+    font-weight: 650;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
 }
 
 .schedule-lesson-actions {
