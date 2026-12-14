@@ -258,7 +258,7 @@ import {
 import { getEventStatusMeta } from '@/utils/eventStatus.js';
 import {
     countLabel,
-    formatEventDateFull,
+    formatEventDateRange,
     formatRegistrationDeadline,
     getTodayKey,
 } from '@/utils/events.js';
@@ -642,7 +642,7 @@ const visiblePriceCategories = computed(() => {
 
 const dateLabel = computed(() => (
     props.event
-        ? [formatEventDateFull(props.event.date), props.event.time].filter(Boolean).join(', ')
+        ? [formatEventDateRange(props.event.date, props.event.endDate, 'full'), props.event.time].filter(Boolean).join(', ')
         : ''
 ));
 

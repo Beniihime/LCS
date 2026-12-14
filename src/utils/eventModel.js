@@ -188,6 +188,7 @@ export const normalizeEvent = (source = {}) => {
         start,
         end,
         date: start ? toDateKey(start) : '',
+        endDate: end ? toDateKey(end) : '',
         time: formatTimeRange(start, end),
         tags,
         tagIds: tags.map((tag) => tag.id),

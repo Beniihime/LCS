@@ -82,6 +82,42 @@ export const formatEventDateFull = (key) => {
     return `${date.getDate()} ${MONTHS_GENITIVE[date.getMonth()]} ${date.getFullYear()}, ${WEEKDAYS_GENITIVE[date.getDay()]}`;
 };
 
+export const formatEventDateRange = (startKey, endKey, style = 'short') => {
+    const start = startKey ? fromDateKey(startKey) : null;
+    if (!start) return '';
+
+    const formatSingle = (date) => {
+        if (style === 'long') return formatEventDateLong(toDateKey(date));
+        if (style === 'full') return formatEventDateFull(toDateKey(date));
+        return formatEventDate(toDateKey(date));
+    };
+
+    if (!endKey || String(endKey).slice(0, 10) === toDateKey(start)) {
+        return formatSingle(start);
+    }
+
+    const end = fromDateKey(endKey);
+    const sameMonth = start.getFullYear() === end.getFullYear()
+        && start.getMonth() === end.getMonth();
+
+    if (!sameMonth) {
+        if (start.getFullYear() !== end.getFullYear()) {
+            return `${formatEventDate(startKey)} ${start.getFullYear()} — ${formatEventDate(endKey)} ${end.getFullYear()}`;
+        }
+        return `${formatSingle(start)} — ${formatSingle(end)}`;
+    }
+
+    const month = MONTHS_GENITIVE[start.getMonth()];
+    const days = `${start.getDate()}–${end.getDate()}`;
+
+    if (style === 'short') return `${days} ${month}`;
+
+    const weekdays = `${WEEKDAYS_GENITIVE[start.getDay()]}–${WEEKDAYS_GENITIVE[end.getDay()]}`;
+    if (style === 'long') return `${days} ${month}, ${weekdays}`;
+
+    return `${days} ${month} ${start.getFullYear()}, ${weekdays}`;
+};
+
 export const formatEventDateTimeLong = (key, time) => (
     time ? `${formatEventDateFull(key)}, ${time}` : formatEventDateFull(key)
 );

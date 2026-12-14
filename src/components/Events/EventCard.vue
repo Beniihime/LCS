@@ -87,8 +87,7 @@ import { computed, ref, watch } from 'vue';
 
 import EventStatusBadge from '@/components/Events/EventStatusBadge.vue';
 import {
-    formatEventDate,
-    formatEventDateLong,
+    formatEventDateRange,
     formatRegistrationLeft,
     getTodayKey,
     isRecentlyCreated,
@@ -168,8 +167,8 @@ watch(
 );
 
 const visibleTags = computed(() => (props.event.tags ?? []).slice(0, props.maxChips));
-const dateLabel = computed(() => [formatEventDate(props.event.date), props.event.time].filter(Boolean).join(', '));
-const dateLabelLong = computed(() => [formatEventDateLong(props.event.date), props.event.time].filter(Boolean).join(', '));
+const dateLabel = computed(() => [formatEventDateRange(props.event.date, props.event.endDate), props.event.time].filter(Boolean).join(', '));
+const dateLabelLong = computed(() => [formatEventDateRange(props.event.date, props.event.endDate, 'long'), props.event.time].filter(Boolean).join(', '));
 const isNew = computed(() => isRecentlyCreated(props.event.createdAt, todayKey));
 const participationInfo = computed(() => getParticipationInfo(props.event.participationState));
 
