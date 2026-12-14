@@ -298,7 +298,7 @@ const openItem = (item) => {
         return;
     }
 
-    if (item.disabled || item.id === 'project-office' || item.id === 'umu-sirius') return;
+    if (item.disabled) return;
     if (item.children?.length) {
         if (activeParent.value) {
             parentStack.value.push(activeParent.value);
