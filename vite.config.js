@@ -6,6 +6,7 @@ import { visualizer } from "rollup-plugin-visualizer";
 import { viteStaticCopy } from 'vite-plugin-static-copy';
 // import vueDevTools from 'vite-plugin-vue-devtools';
 import { PrimeVueResolver } from '@primevue/auto-import-resolver';
+import MotionResolver from 'motion-v/resolver';
 import Components from 'unplugin-vue-components/vite';
 
 // https://vitejs.dev/config/
@@ -30,7 +31,8 @@ export default defineConfig(({ command, mode }) => {
       }),
       Components({
         resolvers: [
-          PrimeVueResolver()
+          PrimeVueResolver(),
+          MotionResolver()
         ]
       })
     ].filter(Boolean),
@@ -44,6 +46,13 @@ export default defineConfig(({ command, mode }) => {
           manualChunks: (id) => {
             if (id.includes('vite/preload-helper')) return 'vite-helper';
             if (!id.includes('node_modules')) return;
+            if (
+              id.includes('node_modules/motion-v') ||
+              id.includes('node_modules/framer-motion') ||
+              id.includes('node_modules/motion-dom') ||
+              id.includes('node_modules/motion-utils') ||
+              id.includes('node_modules/@vueuse/')
+            ) return 'motion';
             if (id.includes('/vue/') || id.includes('/vue-router/') || id.includes('/pinia/')) return 'vue-core';
             if (id.includes('/primevue/')) {
               const primevuePart = id.split('/primevue/')[1] || '';

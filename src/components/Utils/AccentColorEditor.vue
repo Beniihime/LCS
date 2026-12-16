@@ -36,6 +36,7 @@
                             :key="circle.id"
                             type="button"
                             class="play-dot"
+                            :data-circle-id="circle.id"
                             :class="{
                                 'is-active': circle.id === selectedCircleId,
                                 'is-jumping': circle.id === jumpingCircleId,
@@ -44,7 +45,7 @@
                             :style="circleStyle(circle)"
                             @pointerdown.stop="startDragCircle(circle.id, $event)"
                             @click.stop="selectCircle(circle.id)"
-                        ></button>
+                        ><span class="play-dot-inner"></span></button>
                     </div>
                 </div>
             </div>
@@ -198,6 +199,8 @@ import {
 import { useAccentColorMath } from '@/components/Utils/composables/useAccentColorMath.js';
 import { useAccentCircleStorage } from '@/components/Utils/composables/useAccentCircleStorage.js';
 import { useDashboardStore } from '@/stores/dashboard.js';
+import { animate } from 'motion-v';
+import { useReducedMotion } from '@/composables/useReducedMotion.js';
 
 const dashboardStore = useDashboardStore();
 
@@ -250,12 +253,14 @@ const nextCircleId = ref(2);
 const selectedCircleId = ref(null);
 const draggingCircleId = ref(null);
 const jumpingCircleId = ref(null);
-const jumpFrameId = ref(null);
+let stopJumpAnimation = null;
+let pendingJump = null;
 const dragFrameId = ref(null);
 const pendingDragPoint = ref(null);
 const presetPulseCircleId = ref(null);
 const presetPulseFrameId = ref(null);
 const presetPulseTimeoutId = ref(null);
+const reducedMotion = useReducedMotion();
 
 const {
     hexToHsl,
@@ -657,11 +662,41 @@ const addCircleAtPoint = (point) => {
     return newCircle.id;
 };
 
-const cancelJumpAnimation = () => {
-    if (jumpFrameId.value != null) {
-        cancelAnimationFrame(jumpFrameId.value);
-        jumpFrameId.value = null;
+const commitPendingJump = () => {
+    if (!pendingJump) return;
+    const { id, target } = pendingJump;
+    pendingJump = null;
+    const circle = circles.value.find((item) => item.id === id);
+    if (!circle) return;
+    circle.x = target.x;
+    circle.y = target.y;
+    syncFromSelectedCircle();
+};
+
+const cancelJumpAnimation = ({ commit = true } = {}) => {
+    const pending = pendingJump;
+    pendingJump = null;
+
+    if (stopJumpAnimation) {
+        const controls = stopJumpAnimation;
+        stopJumpAnimation = null;
+        controls.stop();
     }
+
+    const el = pending
+        ? spectrumRef.value?.querySelector(`[data-circle-id="${pending.id}"] .play-dot-inner`)
+        : null;
+    if (el) el.style.transform = '';
+
+    if (commit && pending) {
+        const circle = circles.value.find((item) => item.id === pending.id);
+        if (circle) {
+            circle.x = pending.target.x;
+            circle.y = pending.target.y;
+            syncFromSelectedCircle();
+        }
+    }
+
     jumpingCircleId.value = null;
 };
 
@@ -669,60 +704,57 @@ const animateCircleToPoint = (id, targetPoint) => {
     const circle = circles.value.find((item) => item.id === id);
     if (!circle || !targetPoint) return;
 
-    cancelJumpAnimation();
-    jumpingCircleId.value = id;
+    cancelJumpAnimation({ commit: true });
 
+    const target = clampPointToCircle(targetPoint.x, targetPoint.y);
     const startX = circle.x;
     const startY = circle.y;
-    const target = clampPointToCircle(targetPoint.x, targetPoint.y);
-    const duration = 300;
-    const startedAt = performance.now();
-    const dx = target.x - startX;
-    const dy = target.y - startY;
-    const len = Math.hypot(dx, dy) || 1;
-    const dirX = dx / len;
-    const dirY = dy / len;
-    const overshootDistance = Math.min(0.1, len * 0.35);
-    const overshootPoint = clampPointToCircle(target.x + dirX * overshootDistance, target.y + dirY * overshootDistance);
 
-    const tick = (now) => {
-        const elapsed = now - startedAt;
-        const t = Math.min(elapsed / duration, 1);
-        const split = 0.72;
-
-        let nextX;
-        let nextY;
-        if (t < split) {
-            const p = t / split;
-            const eased = 1 - Math.pow(1 - p, 3);
-            nextX = startX + (overshootPoint.x - startX) * eased;
-            nextY = startY + (overshootPoint.y - startY) * eased;
-        } else {
-            const p = (t - split) / (1 - split);
-            const eased = 1 - Math.pow(1 - p, 2.4);
-            nextX = overshootPoint.x + (target.x - overshootPoint.x) * eased;
-            nextY = overshootPoint.y + (target.y - overshootPoint.y) * eased;
-        }
-
-        const nextPoint = clampPointToCircle(nextX, nextY);
-
-        circle.x = nextPoint.x;
-        circle.y = nextPoint.y;
-        syncFromSelectedCircle();
-
-        if (t < 1) {
-            jumpFrameId.value = requestAnimationFrame(tick);
-            return;
-        }
-
+    const applyTarget = () => {
         circle.x = target.x;
         circle.y = target.y;
         syncFromSelectedCircle();
-        jumpingCircleId.value = null;
-        jumpFrameId.value = null;
     };
 
-    jumpFrameId.value = requestAnimationFrame(tick);
+    if (reducedMotion.value) {
+        applyTarget();
+        return;
+    }
+
+    const el = spectrumRef.value?.querySelector(`[data-circle-id="${id}"] .play-dot-inner`);
+    const rect = spectrumRef.value?.getBoundingClientRect();
+    if (!el || !rect) {
+        applyTarget();
+        return;
+    }
+
+    jumpingCircleId.value = id;
+    pendingJump = { id, target };
+    const dx = (target.x - startX) * 0.5 * rect.width;
+    const dy = (target.y - startY) * 0.5 * rect.height;
+
+    stopJumpAnimation = animate(
+        el,
+        { x: dx, y: dy },
+        {
+            type: 'spring',
+            visualDuration: 0.3,
+            bounce: 0.25,
+            onComplete: () => {
+                if (pendingJump?.id === id) {
+                    pendingJump = null;
+                    applyTarget();
+                }
+                stopJumpAnimation = null;
+                if (jumpingCircleId.value === id) {
+                    jumpingCircleId.value = null;
+                }
+                requestAnimationFrame(() => {
+                    el.style.transform = '';
+                });
+            },
+        }
+    );
 };
 
 const onPointerMove = (event) => {
@@ -790,7 +822,7 @@ const circleStyle = (circle) => ({
 
 const resetToSeason = () => {
     switchToSeasonMode();
-    cancelJumpAnimation();
+    cancelJumpAnimation({ commit: false });
     circles.value = [];
     selectedCircleId.value = null;
 };
@@ -805,7 +837,7 @@ onBeforeUnmount(() => {
     if (presetPulseTimeoutId.value != null) {
         clearTimeout(presetPulseTimeoutId.value);
     }
-    cancelJumpAnimation();
+    cancelJumpAnimation({ commit: false });
     stopDragging();
     stopLightnessDialDrag();
 });
@@ -1064,12 +1096,24 @@ onMounted(() => {
     height: var(--dot-size);
     left: var(--dot-x);
     top: var(--dot-y);
+    padding: 0;
+    border: 0;
+    background: transparent;
+    transform: translate(-50%, -50%);
+    cursor: grab;
+    transition: width 0.18s ease, height 0.18s ease;
+}
+
+.play-dot-inner {
+    display: block;
+    width: 100%;
+    height: 100%;
+    box-sizing: border-box;
     border-radius: 999px;
     border: 6px solid #f6f8fb;
     background: var(--dot-color);
-    transform: translate(-50%, -50%);
-    cursor: grab;
-    transition: left 0.12s linear, top 0.12s linear, transform 0.18s ease, width 0.18s ease, height 0.18s ease, box-shadow 0.18s ease;
+    pointer-events: none;
+    transition: box-shadow 0.18s ease;
 }
 
 .play-dot:active {
@@ -1080,7 +1124,11 @@ onMounted(() => {
     transition: none;
 }
 
-.play-dot.is-preset-pulse {
+.play-dot.is-jumping .play-dot-inner {
+    transition: none;
+}
+
+.play-dot.is-preset-pulse .play-dot-inner {
     animation: dot-pulse 0.42s ease-out;
 }
 
@@ -1290,15 +1338,15 @@ onMounted(() => {
 
 @keyframes dot-pulse {
     0% {
-        transform: translate(-50%, -50%) scale(1);
+        transform: scale(1);
         box-shadow: 0 0 0 0 color-mix(in srgb, var(--dot-color) 55%, transparent);
     }
     45% {
-        transform: translate(-50%, -50%) scale(1.1);
+        transform: scale(1.1);
         box-shadow: 0 0 0 10px color-mix(in srgb, var(--dot-color) 18%, transparent);
     }
     100% {
-        transform: translate(-50%, -50%) scale(1);
+        transform: scale(1);
         box-shadow: 0 0 0 0 color-mix(in srgb, var(--dot-color) 0%, transparent);
     }
 }

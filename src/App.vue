@@ -1,4 +1,5 @@
 <template>
+  <MotionConfig reduced-motion="user" :transition="{ duration: DURATION.base, ease: EASE.standard }">
   <div class="app-root">
     <div class="app-shell">
       <Toast />
@@ -9,6 +10,7 @@
       <SplashScreen class="global-splash-logo" @covered="onSplashCovered" @finished="onSplashFinished" />
     </div>
   </div>
+  </MotionConfig>
 </template>
 
 <script setup>
@@ -17,6 +19,8 @@ import Toast from 'primevue/toast';
 import ConfirmDialog from 'primevue/confirmdialog';
 import { useRoute } from 'vue-router';
 import SplashScreen from '@/components/Utils/SplashScreen.vue';
+import { MotionConfig } from 'motion-v';
+import { DURATION, EASE } from '@/utils/motion.js';
 import {
   handleSplashCovered,
   handleSplashFinished,
