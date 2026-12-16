@@ -132,6 +132,7 @@ export const useDashboardStore = defineStore('dashboard', () => {
             }
 
             ensureSurveysWidget();
+            ensureNewYearWidget();
             applyTheme();
             applyAccent();
             loaded.value = true;
@@ -155,6 +156,30 @@ export const useDashboardStore = defineStore('dashboard', () => {
 
         const targetColumn = Math.min(WIDGETS_BY_ID.surveys?.defaultColumn ?? 0, columns.value.length - 1);
         columns.value[targetColumn].push('surveys');
+        localStorage.setItem(storageKey, '1');
+        scheduleSave();
+    }
+
+    /**
+     * Одноразово добавить виджет «До Нового года» в правую верхнюю ячейку тем,
+     * у кого уже сохранена раскладка. Удаление пользователем больше не отменяется.
+     */
+    function ensureNewYearWidget() {
+        if (typeof window === 'undefined') return;
+        if (!isWidgetAvailable('newYear', permissionStore)) return;
+
+        const storageKey = `dashboard:newyear-widget-added:v1:${getSessionUserId() || 'anonymous'}`;
+        const alreadyPlaced = columns.value.some((column) => column.includes('newYear'));
+
+        if (alreadyPlaced) {
+            localStorage.setItem(storageKey, '1');
+            return;
+        }
+
+        if (localStorage.getItem(storageKey) === '1') return;
+
+        const targetColumn = Math.min(WIDGETS_BY_ID.newYear?.defaultColumn ?? 2, columns.value.length - 1);
+        columns.value[targetColumn].unshift('newYear');
         localStorage.setItem(storageKey, '1');
         scheduleSave();
     }

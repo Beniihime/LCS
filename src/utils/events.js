@@ -25,6 +25,21 @@ const WEEKDAYS_GENITIVE = [
     'суббота',
 ];
 
+const MONTHS_SHORT = [
+    'янв',
+    'фев',
+    'мар',
+    'апр',
+    'мая',
+    'июн',
+    'июл',
+    'авг',
+    'сен',
+    'окт',
+    'ноя',
+    'дек',
+];
+
 const DAY_MS = 86400000;
 
 export const pluralize = (count, forms) => {
@@ -70,6 +85,52 @@ const dayDiff = (fromKey, toKey) => (
 export const formatEventDate = (key) => {
     const date = fromDateKey(key);
     return `${date.getDate()} ${MONTHS_GENITIVE[date.getMonth()]}`;
+};
+
+export const getShortEventDateParts = (key) => {
+    if (!key) return { day: '', month: '' };
+
+    const date = fromDateKey(key);
+    return {
+        day: String(date.getDate()),
+        month: MONTHS_SHORT[date.getMonth()],
+    };
+};
+
+/**
+ * Компактные части даты для бейджа виджета: один день, диапазон в том же месяце
+ * или дата начала с подписью «до …» для диапазона через месяцы.
+ */
+export const getEventDateBadge = (startKey, endKey) => {
+    const start = getShortEventDateParts(startKey);
+    if (!start.day) return { day: '', month: '', rangeEnd: '', title: '' };
+
+    const hasRange = Boolean(endKey) && String(endKey).slice(0, 10) !== String(startKey).slice(0, 10);
+    if (!hasRange) {
+        return { ...start, rangeEnd: '', title: `${start.day} ${start.month}` };
+    }
+
+    const startDate = fromDateKey(startKey);
+    const endDate = fromDateKey(endKey);
+    const sameMonth = startDate.getFullYear() === endDate.getFullYear()
+        && startDate.getMonth() === endDate.getMonth();
+    const title = formatEventDateRange(startKey, endKey);
+
+    if (sameMonth) {
+        return {
+            day: `${startDate.getDate()}–${endDate.getDate()}`,
+            month: start.month,
+            rangeEnd: '',
+            title,
+        };
+    }
+
+    const end = getShortEventDateParts(endKey);
+    return {
+        ...start,
+        rangeEnd: `до ${end.day} ${end.month}`,
+        title,
+    };
 };
 
 export const formatEventDateLong = (key) => {

@@ -22,6 +22,13 @@ export const WIDGET_REGISTRY = [
         defaultColumn: 0,
     },
     {
+        id: 'events',
+        name: 'Мероприятия',
+        icon: 'pi pi-calendar-clock',
+        component: defineAsyncComponent(() => import('@/components/DashboardWidgets/EventsWidget.vue')),
+        defaultColumn: 1,
+    },
+    {
         id: 'recentTickets',
         name: 'Последние заявки',
         icon: 'pi pi-ticket',
@@ -69,6 +76,13 @@ export const WIDGET_REGISTRY = [
         component: defineAsyncComponent(() => import('@/components/DashboardWidgets/LibraryCardWidget.vue')),
         defaultColumn: 1,
     },
+    {
+        id: 'newYear',
+        name: 'До Нового года',
+        icon: 'pi pi-sparkles',
+        component: defineAsyncComponent(() => import('@/components/DashboardWidgets/NewYearWidget.vue')),
+        defaultColumn: 2,
+    },
 ];
 
 export const WIDGETS_BY_ID = WIDGET_REGISTRY.reduce((acc, widget) => {
@@ -87,7 +101,7 @@ export const DEFAULT_LAYOUT = {
     columns: [
         ['schedule'],
         ['recentTickets', 'certificates'],
-        ['news'],
+        ['newYear', 'news'],
     ],
 };
 
