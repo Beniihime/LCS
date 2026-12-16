@@ -200,7 +200,7 @@ onMounted(() => {
     padding: 0.35rem 0 0.15rem;
     opacity: 0;
     transform: translateY(12px);
-    animation: revealUp 0.62s cubic-bezier(0.16, 1, 0.3, 1) 0.05s forwards;
+    animation: revealUp var(--dur-slow) var(--ease-out) 0.05s forwards;
 }
 .hero-content {
     position: relative;

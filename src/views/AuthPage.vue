@@ -806,7 +806,7 @@ onBeforeUnmount(() => {
 
 .showcase-fade-enter-active,
 .showcase-fade-leave-active {
-    transition: opacity 0.8s ease, transform 0.8s ease;
+    transition: opacity var(--dur-slow) var(--ease-out), transform var(--dur-slow) var(--ease-out);
 }
 
 .showcase-fade-enter-from,

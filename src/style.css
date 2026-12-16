@@ -113,7 +113,7 @@ thead.p-datatable-thead {
   background: var(--p-bg-color-1);
   background-repeat: no-repeat;
   background-size: cover;
-  transition: all 0.5s;
+  transition: background-color var(--dur-slow) var(--ease-standard), color var(--dur-slow) var(--ease-standard);
   height: 100%;
 }
 
@@ -306,7 +306,7 @@ svg.lcs {
 /* Shared cross-fade for skeleton/content swaps */
 .content-fade-enter-active,
 .content-fade-leave-active {
-  transition: opacity 0.22s ease;
+  transition: opacity var(--dur-page) var(--ease-out);
 }
 
 .content-fade-enter-from,
@@ -385,6 +385,18 @@ svg.lcs {
 }
 
 :root {
+  /* Движение */
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-emphasized: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --dur-fast: 120ms;
+  --dur-base: 200ms;
+  --dur-slow: 320ms;
+  --dur-page: 220ms;
+
   --app-font-xs: clamp(0.7rem, 0.68rem + 0.08vw, 0.78rem);
   --app-font-sm: clamp(0.8rem, 0.77rem + 0.1vw, 0.92rem);
   --app-font-control: clamp(0.84rem, 0.81rem + 0.12vw, 0.95rem);
