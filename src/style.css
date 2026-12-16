@@ -314,6 +314,54 @@ svg.lcs {
   opacity: 0;
 }
 
+/* View Transitions: контент раздела без перерисовки сайдбара */
+.content-body {
+  view-transition-name: page-content;
+}
+
+::view-transition-old(page-content) {
+  animation: vt-page-out var(--dur-page) var(--ease-in) both;
+}
+::view-transition-new(page-content) {
+  animation: vt-page-in var(--dur-page) var(--ease-out) both;
+}
+
+@keyframes vt-page-out {
+  to { opacity: 0; transform: translateY(-6px); }
+}
+@keyframes vt-page-in {
+  from { opacity: 0; transform: translateY(8px); }
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+
+.vt-root-fade::view-transition-old(page-content),
+.vt-root-fade::view-transition-new(page-content) {
+  animation: none;
+}
+
+.vt-root-fade::view-transition-old(root) {
+  animation: vt-root-out var(--dur-base) var(--ease-in) both;
+}
+.vt-root-fade::view-transition-new(root) {
+  animation: vt-root-in var(--dur-base) var(--ease-out) both;
+}
+
+@keyframes vt-root-out { to { opacity: 0; } }
+@keyframes vt-root-in { from { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root),
+  ::view-transition-old(page-content),
+  ::view-transition-new(page-content) {
+    animation: none !important;
+  }
+}
+
 /* Убираем стрелку у popover */
 .p-popover::before, .p-popover::after {
   display: none !important;

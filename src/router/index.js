@@ -3,6 +3,8 @@ import { isAuthenticated, isGuestMode } from "@/utils/auth";
 import { usePermissionStore } from '@/stores/permissions.js';
 import { ensureAuthSession, isSessionExpiredFlag, isLocalAuthBypassActive } from "@/utils/TokenService";
 import { ENABLE_PROJECT_OFFICE } from '@/config/features.js';
+import { withViewTransition } from '@/composables/useViewTransition.js';
+import { useLogoutTransitionState } from '@/composables/logoutTransition.js';
 import { canAccessNewsManagement, hasNewsPermission } from '@/api/news.js';
 import { canManageSurveys } from '@/utils/surveyPermissions.js';
 import { canAccessBrs } from '@/utils/brsPermissions.js';
@@ -634,6 +636,29 @@ const router = createRouter({
     history: typeof window !== "undefined" ? createWebHistory() : createMemoryHistory(),
     routes
 });
+
+const rawPush = router.push.bind(router);
+const rawReplace = router.replace.bind(router);
+const logoutState = useLogoutTransitionState();
+
+function navigate(method, to, args) {
+    const current = router.currentRoute.value;
+    const target = router.resolve(to);
+
+    // Logout уже играет свой clip-path; VT поверх него нельзя.
+    if (logoutState.phase !== 'idle') return method(to, ...args);
+
+    // Только query/hash — не анимируем.
+    if (target.path === current.path) return method(to, ...args);
+
+    // Auth/public страницы: у них нет .content-body, нужен fade всего root.
+    const rootFade = !target.matched.some(record => record.name === 'HomePage');
+
+    return withViewTransition(() => method(to, ...args), { rootFade });
+}
+
+router.push = (to, ...args) => navigate(rawPush, to, args);
+router.replace = (to, ...args) => navigate(rawReplace, to, args);
 
 router.beforeEach(async (to, from) => {
     let title = typeof to.meta.title === 'string' ? to.meta.title : 'none';

@@ -31,3 +31,5 @@ export const getServiceStatus = (id) => SERVICE_STATUS_BY_ID[id] || SERVICE_STAT
 export const isServiceEnabled = (id) => getServiceStatus(id) !== SERVICE_STATUS.HIDDEN;
 
 export const ENABLE_PROJECT_OFFICE = isServiceEnabled('project-office');
+
+export const ENABLE_VIEW_TRANSITIONS = true;

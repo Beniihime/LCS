@@ -6,6 +6,10 @@ const logoutTransitionState = reactive({
     phase: 'idle'
 });
 
+export function useLogoutTransitionState() {
+    return logoutTransitionState;
+}
+
 function nextFrame() {
     return new Promise((resolve) => {
         requestAnimationFrame(() => resolve());
