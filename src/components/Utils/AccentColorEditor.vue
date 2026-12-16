@@ -254,7 +254,6 @@ const selectedCircleId = ref(null);
 const draggingCircleId = ref(null);
 const jumpingCircleId = ref(null);
 let stopJumpAnimation = null;
-let pendingJump = null;
 const dragFrameId = ref(null);
 const pendingDragPoint = ref(null);
 const presetPulseCircleId = ref(null);
@@ -662,41 +661,12 @@ const addCircleAtPoint = (point) => {
     return newCircle.id;
 };
 
-const commitPendingJump = () => {
-    if (!pendingJump) return;
-    const { id, target } = pendingJump;
-    pendingJump = null;
-    const circle = circles.value.find((item) => item.id === id);
-    if (!circle) return;
-    circle.x = target.x;
-    circle.y = target.y;
-    syncFromSelectedCircle();
-};
-
-const cancelJumpAnimation = ({ commit = true } = {}) => {
-    const pending = pendingJump;
-    pendingJump = null;
-
+const cancelJumpAnimation = () => {
     if (stopJumpAnimation) {
         const controls = stopJumpAnimation;
         stopJumpAnimation = null;
         controls.stop();
     }
-
-    const el = pending
-        ? spectrumRef.value?.querySelector(`[data-circle-id="${pending.id}"] .play-dot-inner`)
-        : null;
-    if (el) el.style.transform = '';
-
-    if (commit && pending) {
-        const circle = circles.value.find((item) => item.id === pending.id);
-        if (circle) {
-            circle.x = pending.target.x;
-            circle.y = pending.target.y;
-            syncFromSelectedCircle();
-        }
-    }
-
     jumpingCircleId.value = null;
 };
 
@@ -704,57 +674,46 @@ const animateCircleToPoint = (id, targetPoint) => {
     const circle = circles.value.find((item) => item.id === id);
     if (!circle || !targetPoint) return;
 
-    cancelJumpAnimation({ commit: true });
+    cancelJumpAnimation();
 
     const target = clampPointToCircle(targetPoint.x, targetPoint.y);
     const startX = circle.x;
     const startY = circle.y;
+    const dx = target.x - startX;
+    const dy = target.y - startY;
 
-    const applyTarget = () => {
-        circle.x = target.x;
-        circle.y = target.y;
+    const applyPoint = (progress) => {
+        const next = clampPointToCircle(startX + dx * progress, startY + dy * progress);
+        circle.x = next.x;
+        circle.y = next.y;
         syncFromSelectedCircle();
     };
 
     if (reducedMotion.value) {
-        applyTarget();
-        return;
-    }
-
-    const el = spectrumRef.value?.querySelector(`[data-circle-id="${id}"] .play-dot-inner`);
-    const rect = spectrumRef.value?.getBoundingClientRect();
-    if (!el || !rect) {
-        applyTarget();
+        applyPoint(1);
         return;
     }
 
     jumpingCircleId.value = id;
-    pendingJump = { id, target };
-    const dx = (target.x - startX) * 0.5 * rect.width;
-    const dy = (target.y - startY) * 0.5 * rect.height;
-
-    stopJumpAnimation = animate(
-        el,
-        { x: dx, y: dy },
-        {
-            type: 'spring',
-            visualDuration: 0.3,
-            bounce: 0.25,
-            onComplete: () => {
-                if (pendingJump?.id === id) {
-                    pendingJump = null;
-                    applyTarget();
-                }
-                stopJumpAnimation = null;
-                if (jumpingCircleId.value === id) {
-                    jumpingCircleId.value = null;
-                }
-                requestAnimationFrame(() => {
-                    el.style.transform = '';
-                });
-            },
-        }
-    );
+    let controls = null;
+    controls = animate(0, 1, {
+        type: 'spring',
+        visualDuration: 0.3,
+        bounce: 0.25,
+        onUpdate: (progress) => {
+            if (stopJumpAnimation !== controls) return;
+            applyPoint(progress);
+        },
+        onComplete: () => {
+            if (stopJumpAnimation !== controls) return;
+            stopJumpAnimation = null;
+            applyPoint(1);
+            if (jumpingCircleId.value === id) {
+                jumpingCircleId.value = null;
+            }
+        },
+    });
+    stopJumpAnimation = controls;
 };
 
 const onPointerMove = (event) => {
@@ -822,7 +781,7 @@ const circleStyle = (circle) => ({
 
 const resetToSeason = () => {
     switchToSeasonMode();
-    cancelJumpAnimation({ commit: false });
+    cancelJumpAnimation();
     circles.value = [];
     selectedCircleId.value = null;
 };
@@ -837,7 +796,7 @@ onBeforeUnmount(() => {
     if (presetPulseTimeoutId.value != null) {
         clearTimeout(presetPulseTimeoutId.value);
     }
-    cancelJumpAnimation({ commit: false });
+    cancelJumpAnimation();
     stopDragging();
     stopLightnessDialDrag();
 });
