@@ -1,4 +1,5 @@
 <template>
+  <MotionConfig reduced-motion="user" :transition="{ duration: DURATION.base, ease: EASE.standard }">
   <div class="layout" :class="{ 'layout-phone': isPhone }">
     <MobileSpeedDial v-if="authenticated || guest" :guest="guest" />
 
@@ -39,11 +40,14 @@
       </section>
     </main>
   </div>
+  </MotionConfig>
 </template>
 
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useToast } from 'primevue/usetoast';
+import { MotionConfig } from 'motion-v';
+import { DURATION, EASE } from '@/utils/motion.js';
 import SideBar from '@/components/SideBar.vue';
 import MobileSpeedDial from '@/components/Utils/MobileSpeedDial.vue';
 import WidgetPalette from '@/components/DashboardWidgets/WidgetPalette.vue';
