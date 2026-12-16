@@ -184,14 +184,47 @@ export const useDashboardStore = defineStore('dashboard', () => {
         scheduleSave();
     }
 
-    function setColumn(index, arr) {
-        if (index < 0 || index > 2) return;
-        columns.value[index] = [...(arr || [])];
+    function moveWidget(id, toColumn, toIndex) {
+        const fromColumn = columns.value.findIndex((col) => col.includes(id));
+        if (fromColumn === -1) return;
+        if (toColumn < 0 || toColumn > 2) return;
+
+        const next = columns.value.map((col) => [...col]);
+        const fromIndex = next[fromColumn].indexOf(id);
+        next[fromColumn].splice(fromIndex, 1);
+
+        // toIndex — индекс в списке без перемещаемого виджета.
+        const index = Math.max(0, Math.min(toIndex, next[toColumn].length));
+        next[toColumn].splice(index, 0, id);
+
+        columns.value = next;
         scheduleSave();
     }
 
-    function setPalette(arr) {
-        paletteIds.value = [...(arr || [])];
+    function addWidget(id, toColumn, toIndex) {
+        if (columns.value.some((col) => col.includes(id))) return;
+        if (toColumn < 0 || toColumn > 2) return;
+
+        const next = columns.value.map((col) => [...col]);
+        const index = Math.max(0, Math.min(toIndex, next[toColumn].length));
+        next[toColumn].splice(index, 0, id);
+
+        columns.value = next;
+        paletteIds.value = paletteIds.value.filter((x) => x !== id);
+        scheduleSave();
+    }
+
+    function removeWidget(id) {
+        const fromColumn = columns.value.findIndex((col) => col.includes(id));
+        if (fromColumn === -1) return;
+
+        columns.value = columns.value.map((col, i) =>
+            i === fromColumn ? col.filter((x) => x !== id) : [...col]
+        );
+        if (!paletteIds.value.includes(id)) {
+            paletteIds.value = [...paletteIds.value, id];
+        }
+        scheduleSave();
     }
 
     function setThemeMode(mode) {
@@ -265,14 +298,6 @@ export const useDashboardStore = defineStore('dashboard', () => {
         await performSave();
     }
 
-    /**
-     * Триггер сохранения после операций DnD (vue-draggable-plus мутирует массивы
-     * на месте, поэтому надёжнее дёргать сохранение явно из @end-обработчиков).
-     */
-    function touch() {
-        scheduleSave();
-    }
-
     return {
         columns,
         themeMode,
@@ -284,8 +309,9 @@ export const useDashboardStore = defineStore('dashboard', () => {
         availableIds,
         availableWidgetDescriptors,
         load,
-        setColumn,
-        setPalette,
+        moveWidget,
+        addWidget,
+        removeWidget,
         setThemeMode,
         setAccent,
         startEdit,
@@ -293,6 +319,5 @@ export const useDashboardStore = defineStore('dashboard', () => {
         applyTheme,
         applyAccent,
         flushSave,
-        touch,
     };
 });

@@ -47,75 +47,79 @@
         </section>
 
         <!-- Десктоп/планшет: 3 колонки -->
-        <section v-else class="overview-grid">
-            <div
-                v-for="(col, columnIndex) in dashboardStore.columns"
-                :key="columnIndex"
-                class="overview-column"
-            >
-                <VueDraggable
-                    v-if="dashboardStore.editing"
-                    :model-value="dashboardStore.columns[columnIndex]"
-                    :group="{ name: 'widgets', pull: true, put: true }"
-                    :animation="180"
-                    handle=".widget-drag-handle"
-                    class="overview-column-drag"
-                    ghost-class="widget-ghost"
-                    @update:model-value="(val) => dashboardStore.setColumn(columnIndex, val)"
-                    @end="dashboardStore.touch()"
+        <LayoutGroup v-else>
+            <section class="overview-grid">
+                <div
+                    v-for="(col, ci) in displayColumns"
+                    :key="ci"
+                    class="overview-column"
+                    :class="{ 'is-editing': editing }"
+                    :data-column="ci"
                 >
-                    <div
-                        v-for="id in col"
-                        :key="id"
-                        class="widget-slot widget-slot-edit"
-                    >
-                        <span class="widget-drag-handle" title="Перетащите виджет">
-                            <i class="pi pi-bars"></i>
-                        </span>
-                        <component
-                            :is="WIDGETS_BY_ID[id].component"
-                            v-bind="widgetBindings(id)"
-                            :ref="(el) => setWidgetRef(id, el)"
+                    <template v-for="item in col" :key="item === PLACEHOLDER ? 'placeholder' : item">
+                        <div
+                            v-if="item === PLACEHOLDER"
+                            class="widget-placeholder"
+                            data-widget-placeholder
+                            :style="{ height: drag.height + 'px' }"
                         />
-                    </div>
-                </VueDraggable>
-
-                <template v-else>
-                    <div
-                        v-for="id in col"
-                        :key="id"
-                        class="widget-slot"
-                    >
-                        <component
-                            :is="WIDGETS_BY_ID[id].component"
-                            v-bind="widgetBindings(id)"
-                            :ref="(el) => setWidgetRef(id, el)"
-                        />
-                    </div>
-                </template>
-            </div>
-        </section>
+                        <motion.div
+                            v-else
+                            :layout="editing && drag.id !== item ? 'position' : false"
+                            class="widget-slot"
+                            :class="{ 'is-dragging': drag.id === item }"
+                            :data-widget-id="item"
+                            :style="drag.id === item ? drag.fixedStyle : undefined"
+                        >
+                            <component
+                                :is="WIDGETS_BY_ID[item].component"
+                                v-bind="widgetBindings(item)"
+                                :ref="(el) => setWidgetRef(item, el)"
+                            />
+                            <button
+                                v-if="editing"
+                                class="widget-drag-handle"
+                                type="button"
+                                aria-label="Переместить виджет"
+                                title="Перетащите виджет"
+                                @pointerdown.prevent="startDrag($event, item)"
+                                @keydown="onHandleKeydown($event, item)"
+                            >
+                                <i class="pi pi-bars"></i>
+                            </button>
+                        </motion.div>
+                    </template>
+                </div>
+            </section>
+        </LayoutGroup>
 
         <StudentTicketCreateDialog
             ref="createCertificateDialogRef"
             :show-button="false"
             @created="onCertificateCreated"
         />
+        <span class="sr-only" aria-live="polite">{{ drag.announcement }}</span>
     </main>
 </template>
 
 <script setup>
-import { computed } from 'vue';
-import { onMounted, ref } from 'vue';
-import { VueDraggable } from 'vue-draggable-plus';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { LayoutGroup, motion } from 'motion-v';
 import StudentTicketCreateDialog from '@/components/Tickets/StudentTicketCreateDialog.vue';
 import { useDashboardStore } from '@/stores/dashboard.js';
 import { WIDGETS_BY_ID } from '@/config/dashboardWidgets.js';
 import { useResponsiveLayout } from '@/composables/useResponsiveLayout.js';
 import { getCurrentUser } from '@/utils/currentUser.js';
+import { PLACEHOLDER, useDashboardDrag } from '@/components/DashboardWidgets/useDashboardDrag.js';
 
 const dashboardStore = useDashboardStore();
 const { isPhone, isDesktop } = useResponsiveLayout();
+const editing = computed(() => dashboardStore.editing);
+const { drag, displayColumns, startDrag, onHandleKeydown, cancelDrag } = useDashboardDrag();
+
+watch(() => dashboardStore.editing, (value) => {
+    if (!value) cancelDrag();
+});
 
 const canEditDashboard = computed(() => isDesktop.value);
 const firstName = ref(localStorage.getItem('firstName') || '');
@@ -167,6 +171,8 @@ onMounted(() => {
     fetchUserStatus();
     dashboardStore.load();
 });
+
+onBeforeUnmount(cancelDrag);
 </script>
 
 <style scoped>
@@ -273,19 +279,13 @@ onMounted(() => {
     gap: 16px;
     min-width: 0;
     min-height: 0;
+    transition: border-color 0.2s ease, background 0.2s ease;
 }
-.overview-column-drag {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
+.overview-column.is-editing {
     min-height: 220px;
     padding: 4px;
     border-radius: 16px;
-    border: 1px dashed transparent;
-    transition: border-color 0.2s ease, background 0.2s ease;
-}
-.dashboard-editing .overview-column-drag {
-    border-color: rgba(var(--p-primary-500-rgb), 0.22);
+    border: 1px dashed rgba(var(--p-primary-500-rgb), 0.22);
     background: rgba(var(--p-primary-500-rgb), 0.03);
 }
 
@@ -293,11 +293,15 @@ onMounted(() => {
     position: relative;
     min-width: 0;
 }
-.widget-slot-edit {
-    cursor: grab;
-}
-.widget-slot-edit:active {
+.widget-slot.is-dragging {
     cursor: grabbing;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.28);
+}
+.widget-placeholder {
+    box-sizing: border-box;
+    border: 1px dashed var(--p-primary-color);
+    border-radius: var(--widget-radius, 16px);
+    background: color-mix(in srgb, var(--p-primary-color) 8%, transparent);
 }
 .widget-drag-handle {
     position: absolute;
@@ -309,12 +313,15 @@ onMounted(() => {
     justify-content: center;
     width: 1.7rem;
     height: 1.7rem;
+    padding: 0;
+    font: inherit;
     border-radius: 0.55rem;
     color: var(--p-text-muted-color, var(--p-grey-2));
     background: color-mix(in srgb, var(--p-bg-color-1) 70%, transparent);
     border: 1px solid rgba(var(--p-primary-500-rgb), 0.16);
     cursor: grab;
     opacity: 0.85;
+    touch-action: none;
     transition: opacity 0.2s ease, background 0.2s ease;
 }
 .widget-drag-handle:hover {
@@ -322,8 +329,20 @@ onMounted(() => {
     background: color-mix(in srgb, var(--p-primary-color) 14%, transparent);
     color: var(--p-primary-color);
 }
-.widget-ghost {
-    opacity: 0.5;
+:global(body.is-widget-dragging) {
+    cursor: grabbing;
+    user-select: none;
+}
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
 }
 
 /* В режиме редактирования глушим hover-подъём карточек, чтобы не дёргалось при DnD */
@@ -353,6 +372,9 @@ onMounted(() => {
         animation: none !important;
         transform: none !important;
         opacity: 1 !important;
+    }
+    .widget-slot.is-dragging {
+        box-shadow: none;
     }
 }
 

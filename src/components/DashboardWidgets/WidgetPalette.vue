@@ -6,43 +6,36 @@
         </div>
         <p class="palette-hint">Перетащите виджет в нужную колонку. Чтобы убрать — перетащите обратно сюда.</p>
 
-        <VueDraggable
-            v-model="paletteModel"
-            :group="{ name: 'widgets', pull: true, put: true }"
-            :animation="180"
-            handle=".palette-card-handle"
-            class="palette-list"
-            ghost-class="palette-card-ghost"
-        >
+        <div class="palette-list">
             <div
-                v-for="id in paletteModel"
+                v-for="id in store.paletteIds"
                 :key="id"
                 class="palette-card"
+                :class="{ 'is-drag-source': drag.source === 'palette' && drag.id === id }"
+                :data-palette-id="id"
             >
-                <span class="palette-card-handle"><i class="pi pi-bars"></i></span>
+                <span
+                    class="palette-card-handle"
+                    @pointerdown.prevent="startDrag($event, id, 'palette')"
+                ><i class="pi pi-bars"></i></span>
                 <span class="palette-card-icon"><i :class="widgetIcon(id)"></i></span>
                 <span class="palette-card-name">{{ widgetName(id) }}</span>
             </div>
-        </VueDraggable>
+        </div>
 
-        <div v-if="!paletteModel.length" class="palette-empty">
+        <div v-if="!store.paletteIds.length" class="palette-empty">
             Все виджеты размещены. Перетащите любой из колонки обратно, чтобы убрать.
         </div>
     </div>
 </template>
 
 <script setup>
-import { computed } from 'vue';
-import { VueDraggable } from 'vue-draggable-plus';
 import { useDashboardStore } from '@/stores/dashboard.js';
 import { WIDGETS_BY_ID } from '@/config/dashboardWidgets.js';
+import { useDashboardDrag } from './useDashboardDrag.js';
 
-const dashboardStore = useDashboardStore();
-
-const paletteModel = computed({
-    get: () => dashboardStore.paletteIds,
-    set: (val) => dashboardStore.setPalette(val),
-});
+const store = useDashboardStore();
+const { drag, startDrag } = useDashboardDrag();
 
 const widgetName = (id) => WIDGETS_BY_ID[id]?.name ?? id;
 const widgetIcon = (id) => WIDGETS_BY_ID[id]?.icon ?? 'pi pi-th-large';
@@ -57,6 +50,12 @@ const widgetIcon = (id) => WIDGETS_BY_ID[id]?.icon ?? 'pi pi-th-large';
     padding: 0.9rem 0.85rem 1rem;
     box-sizing: border-box;
     overflow: hidden;
+    transition: outline-color 0.2s ease;
+}
+.widget-palette.is-drop-target {
+    outline: 2px dashed var(--p-primary-color);
+    outline-offset: 4px;
+    border-radius: 1rem;
 }
 .palette-header {
     display: flex;
@@ -104,14 +103,21 @@ const widgetIcon = (id) => WIDGETS_BY_ID[id]?.icon ?? 'pi pi-th-large';
 .palette-card:active {
     cursor: grabbing;
 }
-.palette-card-ghost {
-    opacity: 0.5;
+.palette-card.is-drag-source {
+    opacity: 0.35;
+}
+.palette-drag-clone {
+    pointer-events: none;
+    border-radius: 0.85rem;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.22);
 }
 .palette-card-handle {
     display: inline-flex;
     align-items: center;
     color: var(--p-text-muted-color, var(--p-grey-2));
     font-size: 0.8rem;
+    touch-action: none;
+    cursor: grab;
 }
 .palette-card-icon {
     display: inline-flex;
