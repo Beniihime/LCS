@@ -21,9 +21,17 @@
                 <span class="palette-card-icon"><i :class="widgetIcon(id)"></i></span>
                 <span class="palette-card-name">{{ widgetName(id) }}</span>
             </div>
+            <div
+                v-if="drag.targetPalette && drag.source === 'column'"
+                class="palette-drop-placeholder"
+                aria-hidden="true"
+            >
+                <span class="palette-card-icon"><i :class="widgetIcon(drag.id)"></i></span>
+                <span class="palette-card-name">{{ widgetName(drag.id) }}</span>
+            </div>
         </div>
 
-        <div v-if="!store.paletteIds.length" class="palette-empty">
+        <div v-if="!store.paletteIds.length && !(drag.targetPalette && drag.source === 'column')" class="palette-empty">
             Все виджеты размещены. Перетащите любой из колонки обратно, чтобы убрать.
         </div>
     </div>
@@ -110,6 +118,16 @@ const widgetIcon = (id) => WIDGETS_BY_ID[id]?.icon ?? 'pi pi-th-large';
     pointer-events: none;
     border-radius: 0.85rem;
     box-shadow: 0 18px 40px rgba(0, 0, 0, 0.22);
+}
+.palette-drop-placeholder {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.7rem 0.75rem;
+    border-radius: 0.85rem;
+    border: 1px dashed var(--p-primary-color);
+    background: color-mix(in srgb, var(--p-primary-color) 8%, transparent);
+    box-sizing: border-box;
 }
 .palette-card-handle {
     display: inline-flex;

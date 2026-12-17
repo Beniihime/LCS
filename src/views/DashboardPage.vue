@@ -294,8 +294,24 @@ onBeforeUnmount(cancelDrag);
     min-width: 0;
 }
 .widget-slot.is-dragging {
+    visibility: hidden;
+    pointer-events: none;
+}
+.widget-drag-preview {
+    pointer-events: none;
     cursor: grabbing;
+    border-radius: var(--widget-radius, 16px);
     box-shadow: 0 24px 60px rgba(0, 0, 0, 0.28);
+}
+.widget-drag-preview :deep(*),
+.widget-drag-preview :deep(*::before),
+.widget-drag-preview :deep(*::after) {
+    animation: none !important;
+    transition: none !important;
+}
+.widget-drag-preview :deep(.panel-card) {
+    opacity: 1 !important;
+    transform: none !important;
 }
 .widget-placeholder {
     box-sizing: border-box;

@@ -234,25 +234,24 @@ function startDrag(event, id, source = 'column') {
     fromIndex = store.columns[fromColumn].indexOf(id)
   }
 
-  let cloneEl = null
-  if (source === 'palette') {
-    cloneEl = el.cloneNode(true)
-    cloneEl.classList.add('palette-drag-clone')
-    Object.assign(cloneEl.style, {
-      position: 'fixed',
-      left: `${rect.left}px`,
-      top: `${rect.top}px`,
-      width: `${rect.width}px`,
-      height: `${rect.height}px`,
-      margin: '0',
-      zIndex: '1000',
-      pointerEvents: 'none',
-      transform: 'translate3d(0, 0, 0)',
-      willChange: 'transform',
-    })
-    document.body.appendChild(cloneEl)
-    el.classList.add('is-drag-source')
-  }
+  const previewEl = el.cloneNode(true)
+  previewEl.classList.remove('is-dragging')
+  previewEl.classList.add(source === 'palette' ? 'palette-drag-clone' : 'widget-drag-preview')
+  if (source === 'palette') el.classList.add('is-drag-source')
+  Object.assign(previewEl.style, {
+    position: 'fixed',
+    left: `${rect.left}px`,
+    top: `${rect.top}px`,
+    width: `${rect.width}px`,
+    height: `${rect.height}px`,
+    margin: '0',
+    zIndex: '2000',
+    pointerEvents: 'none',
+    transform: 'translate3d(0, 0, 0)',
+    willChange: 'transform',
+    boxSizing: 'border-box',
+  })
+  document.body.appendChild(previewEl)
 
   Object.assign(drag, {
     active: true,
@@ -273,15 +272,11 @@ function startDrag(event, id, source = 'column') {
     originLeft: rect.left,
     originTop: rect.top,
     fixedStyle: source === 'column' ? makeFixedStyle(rect) : null,
-    cloneEl: cloneEl ? markRaw(cloneEl) : null,
-    el: markRaw(source === 'column' ? el : cloneEl),
+    cloneEl: markRaw(previewEl),
+    el: markRaw(previewEl),
     reduced: activeReduced?.value ?? false,
     announcement: '',
   })
-
-  if (source === 'column') {
-    el.style.transform = 'translate3d(0, 0, 0)'
-  }
 
   document.body.classList.add('is-widget-dragging')
   window.addEventListener('pointermove', onPointerMove, { passive: false })
@@ -359,7 +354,7 @@ async function onPointerUp(event) {
   }
 
   const target = placeholder.getBoundingClientRect()
-  const el = source === 'column' ? slot : drag.cloneEl
+  const el = drag.cloneEl
   if (!el) {
     finish()
     return
@@ -446,11 +441,6 @@ export function useDashboardDrag() {
     if (!drag.active || drag.targetPalette) return cols
     const current = cols[drag.targetColumn]
     if (!current) return cols
-
-    const isSameSlot =
-      drag.targetColumn === drag.fromColumn &&
-      drag.targetIndex === drag.fromIndex
-    if (isSameSlot) return cols
 
     // targetIndex посчитан по списку БЕЗ dragged-виджета.
     // В полном массиве dragged всё ещё занимает слот, поэтому при вставке
