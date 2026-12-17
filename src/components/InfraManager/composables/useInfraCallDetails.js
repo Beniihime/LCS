@@ -40,41 +40,57 @@ export const useInfraCallDetails = ({ axiosInstance, loadCallById }) => {
         }
     };
 
+    const loadCall = async (callId) => {
+        const callData = await loadCallById(callId);
+
+        timelineEvents.value = [
+            { date: callData.utcDateRegistered, label: 'Регистраиця' },
+            { date: callData.utcDateOpened, label: 'Открытие' },
+            { date: callData.utcDateAccomplished, label: 'Выполнение' },
+            { date: callData.utcDateClosed, label: 'Закрытие' },
+        ].filter(event => event.date);
+
+        const [initiatorFullName, clientFullName, ownerFullName, executorFullName, accomplisherFullName] = await Promise.all([
+            fetchUserFullName(callData.initiatorID),
+            fetchUserFullName(callData.clientID),
+            fetchUserFullName(callData.ownerID),
+            fetchUserFullName(callData.executorID),
+            fetchUserFullName(callData.accomplisherID),
+        ]);
+
+        selectedCall.value = {
+            ...callData,
+            initiatorFullName: initiatorFullName || callData.initiatorFullName || '',
+            clientFullName: clientFullName || callData.clientFullName || '',
+            ownerFullName: ownerFullName || callData.ownerFullName || '',
+            executorFullName: executorFullName || callData.executorFullName || '',
+            accomplisherFullName: accomplisherFullName || callData.accomplisherFullName || '',
+        };
+    };
+
     const openCallDetails = async (callId) => {
         isDialogVisible.value = true;
         errorOccurred.value = false;
         try {
-            const callData = await loadCallById(callId);
-
-            timelineEvents.value = [
-                { date: callData.utcDateRegistered, label: 'Регистраиця' },
-                { date: callData.utcDateOpened, label: 'Открытие' },
-                { date: callData.utcDateAccomplished, label: 'Выполнение' },
-                { date: callData.utcDateClosed, label: 'Закрытие' },
-            ].filter(event => event.date);
-
-            const [initiatorFullName, clientFullName, ownerFullName, executorFullName, accomplisherFullName] = await Promise.all([
-                fetchUserFullName(callData.initiatorID),
-                fetchUserFullName(callData.clientID),
-                fetchUserFullName(callData.ownerID),
-                fetchUserFullName(callData.executorID),
-                fetchUserFullName(callData.accomplisherID),
-            ]);
-
-            selectedCall.value = {
-                ...callData,
-                initiatorFullName: initiatorFullName || callData.initiatorFullName || '',
-                clientFullName: clientFullName || callData.clientFullName || '',
-                ownerFullName: ownerFullName || callData.ownerFullName || '',
-                executorFullName: executorFullName || callData.executorFullName || '',
-                accomplisherFullName: accomplisherFullName || callData.accomplisherFullName || '',
-            };
-
+            await loadCall(callId);
             await fetchNegotiations(callId);
             await fetchDocuments(callId);
         } catch (error) {
             console.debug('Ошибка при загрузке информации о заявке:', error);
             errorOccurred.value = true;
+        }
+    };
+
+    const refreshCall = async () => {
+        const callId = selectedCall.value?.id;
+        if (!callId) return false;
+
+        try {
+            await loadCall(callId);
+            return true;
+        } catch (error) {
+            console.debug('Ошибка при обновлении информации о заявке:', error);
+            return false;
         }
     };
 
@@ -120,6 +136,7 @@ export const useInfraCallDetails = ({ axiosInstance, loadCallById }) => {
         timelineEvents,
         downloadingDocumentId,
         openCallDetails,
+        refreshCall,
         closeDialog,
         downloadDocument,
         fetchUserFullName,

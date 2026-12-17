@@ -524,6 +524,13 @@ const onStatementSelect = async (newStateId) => {
       selectedCall.value = { ...selectedCall.value, entityStateName: chosen.text };
     }
 
+    if (!USE_MOCK_DATA) {
+      const refreshed = await refreshCall();
+      if (!refreshed && chosen) {
+        selectedCall.value = { ...selectedCall.value, entityStateName: chosen.text };
+      }
+    }
+
     window.dispatchEvent(new CustomEvent('toast', {
       detail: {
         severity: 'success',
@@ -576,6 +583,7 @@ const {
   negotiations,
   downloadingDocumentId,
   openCallDetails,
+  refreshCall,
   closeDialog,
   downloadDocument,
   fetchUserFullName,
@@ -655,6 +663,14 @@ const LIFECYCLE_STAGES = [
   { key: 'closed', label: 'Закрыта', dateKey: 'utcDateClosed' },
 ];
 
+const STATUS_STAGE_INDEX = new Map([
+  ['инициирована', 0],
+  ['зарегистрирована', 1],
+  ['открыта', 2],
+  ['выполнена', 3],
+  ['закрыта', 4],
+]);
+
 const lifecycleStages = computed(() => {
   const call = selectedCall.value;
   if (!call) return [];
@@ -669,11 +685,13 @@ const lifecycleStages = computed(() => {
   });
 
   const lastDatedIndex = stages.reduce((last, stage, index) => (stage.date ? index : last), -1);
-  const isComplete = lastDatedIndex === stages.length - 1;
+  const statusStageIndex = STATUS_STAGE_INDEX.get(String(call.entityStateName || '').trim().toLowerCase()) ?? -1;
+  const lastReachedIndex = Math.max(lastDatedIndex, statusStageIndex);
+  const isComplete = lastReachedIndex === stages.length - 1;
 
   return stages.map((stage, index) => {
     let state = 'upcoming';
-    if (index <= lastDatedIndex) state = index === lastDatedIndex && !isComplete ? 'current' : 'done';
+    if (index <= lastReachedIndex) state = index === lastReachedIndex && !isComplete ? 'current' : 'done';
 
     return { ...stage, state };
   });
