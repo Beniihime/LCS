@@ -71,6 +71,9 @@ const cardStyle = computed(() => {
 
 <style scoped>
 .catalog-service-card {
+    --catalog-card-glass: rgba(255, 255, 255, 0.58);
+    --catalog-card-glass-border: rgba(255, 255, 255, 0.82);
+    --catalog-card-inset: rgba(255, 255, 255, 0.78);
     position: relative;
     display: flex;
     min-height: 178px;
@@ -79,16 +82,24 @@ const cardStyle = computed(() => {
     justify-content: space-between;
     overflow: hidden;
     padding: 1.1rem;
-    border: 1px solid color-mix(in srgb, var(--catalog-card-accent) 24%, var(--p-grey-4));
+    border: 1px solid color-mix(in srgb, var(--catalog-card-accent) 20%, var(--catalog-card-glass-border));
     border-radius: 15px;
     color: var(--p-text-color);
-    background: linear-gradient(145deg, var(--catalog-card-soft), transparent 48%), var(--p-bg-color-1);
-    box-shadow: 0 14px 30px rgba(15, 23, 42, 0.07);
+    background: linear-gradient(145deg, var(--catalog-card-soft), transparent 48%), var(--catalog-card-glass);
+    box-shadow: 0 14px 30px rgba(15, 23, 42, 0.08), inset 0 1px 0 var(--catalog-card-inset);
+    -webkit-backdrop-filter: blur(18px) saturate(150%);
+    backdrop-filter: blur(18px) saturate(150%);
     cursor: pointer;
     isolation: isolate;
     text-align: left;
     animation: catalog-card-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) var(--catalog-card-delay) both;
     transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+:global(.p-dark) .catalog-service-card {
+    --catalog-card-glass: rgba(46, 46, 54, 0.44);
+    --catalog-card-glass-border: rgba(255, 255, 255, 0.16);
+    --catalog-card-inset: rgba(255, 255, 255, 0.14);
 }
 
 .catalog-service-card::before {
@@ -117,8 +128,8 @@ const cardStyle = computed(() => {
 
 .catalog-service-card:hover,
 .catalog-service-card:focus-visible {
-    border-color: color-mix(in srgb, var(--catalog-card-accent) 58%, var(--p-grey-4));
-    box-shadow: 0 22px 42px color-mix(in srgb, var(--catalog-card-accent) 18%, transparent);
+    border-color: color-mix(in srgb, var(--catalog-card-accent) 48%, var(--catalog-card-glass-border));
+    box-shadow: 0 22px 42px color-mix(in srgb, var(--catalog-card-accent) 16%, transparent), inset 0 1px 0 var(--catalog-card-inset);
     outline: none;
     transform: translateY(-7px) rotate(-0.35deg);
 }
@@ -161,7 +172,7 @@ const cardStyle = computed(() => {
 
 .catalog-service-card--disabled { opacity: 0.72; cursor: not-allowed; }
 .catalog-service-card--disabled:hover,
-.catalog-service-card--disabled:focus-visible { transform: none; box-shadow: 0 14px 30px rgba(15, 23, 42, 0.07); border-color: color-mix(in srgb, var(--catalog-card-accent) 24%, var(--p-grey-4)); outline: none; }
+.catalog-service-card--disabled:focus-visible { transform: none; box-shadow: 0 14px 30px rgba(15, 23, 42, 0.08), inset 0 1px 0 var(--catalog-card-inset); border-color: color-mix(in srgb, var(--catalog-card-accent) 20%, var(--catalog-card-glass-border)); outline: none; }
 .catalog-service-card--disabled:hover::before,
 .catalog-service-card--disabled:focus-visible::before { transform: none; }
 .catalog-service-card--disabled:hover::after,
@@ -187,7 +198,9 @@ const cardStyle = computed(() => {
         justify-content: center;
         text-align: center;
         gap: 0.35rem;
-        box-shadow: 0 6px 14px rgba(15, 23, 42, 0.06);
+        box-shadow: 0 6px 14px rgba(15, 23, 42, 0.06), inset 0 1px 0 var(--catalog-card-inset);
+        -webkit-backdrop-filter: blur(12px) saturate(140%);
+        backdrop-filter: blur(12px) saturate(140%);
         animation: none;
     }
     .catalog-service-card::before,
