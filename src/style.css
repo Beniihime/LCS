@@ -319,18 +319,21 @@ svg.lcs {
   view-transition-name: page-content;
 }
 
+::view-transition-group(page-content) {
+  transform-origin: top center;
+}
 ::view-transition-old(page-content) {
   animation: vt-page-out var(--dur-fast) var(--ease-in) both;
 }
 ::view-transition-new(page-content) {
-  animation: vt-page-in var(--dur-page) var(--ease-out) 80ms both;
+  animation: vt-page-in var(--dur-slow) var(--ease-emphasized) 70ms both;
 }
 
 @keyframes vt-page-out {
-  to { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 0; transform: translateY(-8px) scale(0.995); }
 }
 @keyframes vt-page-in {
-  from { opacity: 0; transform: translateY(10px); }
+  from { opacity: 0; transform: translateY(18px) scale(0.985); }
 }
 
 ::view-transition-old(root),
@@ -344,10 +347,10 @@ svg.lcs {
 }
 
 .vt-root-fade::view-transition-old(root) {
-  animation: vt-root-out var(--dur-base) var(--ease-in) both;
+  animation: vt-root-out var(--dur-fast) var(--ease-in) both;
 }
 .vt-root-fade::view-transition-new(root) {
-  animation: vt-root-in var(--dur-base) var(--ease-out) both;
+  animation: vt-root-in var(--dur-page) var(--ease-emphasized) 60ms both;
 }
 
 @keyframes vt-root-out { to { opacity: 0; } }
