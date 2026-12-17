@@ -429,6 +429,7 @@ onBeforeUnmount(() => {
   height: 100dvh;
   overflow-y: auto;
   overflow-x: hidden;
+  scrollbar-gutter: stable;
   transition: width 0.4s cubic-bezier(0.16, 1, 0.3, 1);
   min-width: 0;
   min-height: 100dvh;

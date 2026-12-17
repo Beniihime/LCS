@@ -314,26 +314,28 @@ svg.lcs {
   opacity: 0;
 }
 
-/* View Transitions: контент раздела без перерисовки сайдбара */
-.content-body {
+/* View Transitions: контент раздела без перерисовки сайдбара.
+   Снимок делаем с .content (стабильная высота вьюпорта), а не с .content-body,
+   иначе при разной высоте страниц группа морфит размеры и контент «сжимается». */
+.content {
   view-transition-name: page-content;
 }
 
 ::view-transition-group(page-content) {
-  transform-origin: top center;
+  animation: none;
 }
 ::view-transition-old(page-content) {
   animation: vt-page-out var(--dur-fast) var(--ease-in) both;
 }
 ::view-transition-new(page-content) {
-  animation: vt-page-in var(--dur-slow) var(--ease-emphasized) 70ms both;
+  animation: vt-page-in var(--dur-slow) var(--ease-emphasized) 60ms both;
 }
 
 @keyframes vt-page-out {
-  to { opacity: 0; transform: translateY(-8px) scale(0.995); }
+  to { opacity: 0; transform: translateY(-4px); }
 }
 @keyframes vt-page-in {
-  from { opacity: 0; transform: translateY(18px) scale(0.985); }
+  from { opacity: 0; transform: translateY(8px); }
 }
 
 ::view-transition-old(root),
