@@ -252,8 +252,8 @@ svg.lcs {
 /* Keep all dialogs inside viewport when browser zoom changes effective viewport size */
 .p-dialog {
   min-width: 0 !important;
-  max-width: calc(100vw - 2rem) !important;
-  max-height: calc(100dvh - 2rem) !important;
+  max-width: calc(100vw - 2rem);
+  max-height: calc(100dvh - 2rem);
   display: flex !important;
   flex-direction: column !important;
 }
@@ -284,6 +284,48 @@ svg.lcs {
   max-width: 100%;
   overflow-x: auto;
   scrollbar-width: thin;
+}
+
+.p-tabs.p-component .p-tablist {
+  padding: 0.25rem;
+  border: 1px solid var(--p-grey-4);
+  border-bottom: 1px solid var(--p-grey-4);
+  border-radius: 12px;
+  background: var(--p-bg-color-1);
+}
+
+.p-tabs .p-tablist-content {
+  border-radius: inherit;
+}
+
+.p-tabs .p-tablist-tab-list {
+  gap: 0.25rem;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+}
+
+.p-tabs .p-tab {
+  margin: 0;
+  padding: 0.55rem 0.85rem;
+  border: 0;
+  border-radius: 8px;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.p-tabs .p-tab:hover {
+  background: color-mix(in srgb, var(--p-primary-color) 8%, transparent);
+}
+
+.p-tabs .p-tab-active,
+.p-tabs .p-tab[aria-selected="true"] {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--p-primary-color) 14%, transparent);
+  color: var(--p-primary-color);
+}
+
+.p-tabs .p-tablist-active-bar {
+  display: none;
 }
 .p-inputgroupaddon {
   transition-duration: 0.5s !important;
