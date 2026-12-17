@@ -320,17 +320,17 @@ svg.lcs {
 }
 
 ::view-transition-old(page-content) {
-  animation: vt-page-out var(--dur-page) var(--ease-in) both;
+  animation: vt-page-out var(--dur-fast) var(--ease-in) both;
 }
 ::view-transition-new(page-content) {
-  animation: vt-page-in var(--dur-page) var(--ease-out) both;
+  animation: vt-page-in var(--dur-page) var(--ease-out) 80ms both;
 }
 
 @keyframes vt-page-out {
-  to { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 0; transform: translateY(-4px); }
 }
 @keyframes vt-page-in {
-  from { opacity: 0; transform: translateY(8px); }
+  from { opacity: 0; transform: translateY(10px); }
 }
 
 ::view-transition-old(root),
