@@ -71,9 +71,6 @@ const cardStyle = computed(() => {
 
 <style scoped>
 .catalog-service-card {
-    --catalog-card-glass: rgba(255, 255, 255, 0.58);
-    --catalog-card-glass-border: rgba(255, 255, 255, 0.82);
-    --catalog-card-inset: rgba(255, 255, 255, 0.78);
     position: relative;
     display: flex;
     min-height: 178px;
@@ -87,19 +84,13 @@ const cardStyle = computed(() => {
     color: var(--p-text-color);
     background: linear-gradient(145deg, var(--catalog-card-soft), transparent 48%), var(--catalog-card-glass);
     box-shadow: 0 14px 30px rgba(15, 23, 42, 0.08), inset 0 1px 0 var(--catalog-card-inset);
-    -webkit-backdrop-filter: blur(18px) saturate(150%);
-    backdrop-filter: blur(18px) saturate(150%);
+    -webkit-backdrop-filter: blur(8px) saturate(150%);
+    backdrop-filter: blur(8px) saturate(150%);
     cursor: pointer;
     isolation: isolate;
     text-align: left;
     animation: catalog-card-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) var(--catalog-card-delay) both;
     transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.3s ease, box-shadow 0.3s ease;
-}
-
-:global(.p-dark) .catalog-service-card {
-    --catalog-card-glass: rgba(46, 46, 54, 0.44);
-    --catalog-card-glass-border: rgba(255, 255, 255, 0.16);
-    --catalog-card-inset: rgba(255, 255, 255, 0.14);
 }
 
 .catalog-service-card::before {
@@ -199,8 +190,8 @@ const cardStyle = computed(() => {
         text-align: center;
         gap: 0.35rem;
         box-shadow: 0 6px 14px rgba(15, 23, 42, 0.06), inset 0 1px 0 var(--catalog-card-inset);
-        -webkit-backdrop-filter: blur(12px) saturate(140%);
-        backdrop-filter: blur(12px) saturate(140%);
+        -webkit-backdrop-filter: blur(6px) saturate(140%);
+        backdrop-filter: blur(6px) saturate(140%);
         animation: none;
     }
     .catalog-service-card::before,
