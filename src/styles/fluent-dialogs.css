@@ -304,6 +304,32 @@
     line-height: 1.55;
 }
 
+/* Кнопки в окне подтверждения — в стандартном стиле обычных кнопок. */
+.p-dialog.p-confirmdialog .p-button:not(.p-button-rounded):not(.p-button-icon-only) {
+    border-radius: var(--p-button-border-radius, 6px);
+    font-weight: 600;
+    letter-spacing: normal;
+    transition:
+        background-color 160ms ease,
+        border-color 160ms ease,
+        color 160ms ease,
+        box-shadow 160ms ease;
+}
+
+.p-dialog.p-confirmdialog .p-button:not(.p-button-text):not(.p-button-link):not(.p-button-outlined) {
+    background-image: none;
+    box-shadow: none;
+}
+
+.p-dark .p-dialog.p-confirmdialog .p-button:not(.p-button-text):not(.p-button-link):not(.p-button-outlined) {
+    box-shadow: none;
+}
+
+.p-dialog.p-confirmdialog .p-button:not(.p-button-text):not(.p-button-link):not(.p-button-outlined):hover,
+.p-dialog.p-confirmdialog .p-button:not(.p-button-text):not(.p-button-link):not(.p-button-outlined):active {
+    transform: none;
+}
+
 /* Диалоги без заголовка: кнопки управления парят в правом верхнем углу. */
 .p-dialog > .p-dialog-header:has(> .p-dialog-header-actions:only-child) {
     position: absolute;
