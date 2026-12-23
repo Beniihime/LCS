@@ -162,7 +162,7 @@ import {
 } from '@/api/publications.js';
 import { getCurrentUser } from '@/utils/currentUser.js';
 import { getApiErrorMessage } from '@/utils/apiErrors.js';
-import { getAuthorDisplayName, PublicationStatement } from '@/utils/publicationStatements.js';
+import { getAuthorDisplayName } from '@/utils/publicationStatements.js';
 
 const props = defineProps({
     publication: { type: Object, required: true },
@@ -182,9 +182,7 @@ getCurrentUser().then((user) => {
 });
 
 const currentUserId = computed(() => currentUser.value?.id || '');
-const canEdit = computed(() => (
-    props.editable && Number(props.publication.statement) === PublicationStatement.Draft
-));
+const canEdit = computed(() => props.editable);
 
 const addVisible = ref(false);
 const userQuery = ref('');

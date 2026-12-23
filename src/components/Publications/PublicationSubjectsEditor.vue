@@ -34,7 +34,6 @@ import { computed, ref } from 'vue';
 import { useToast } from 'primevue/usetoast';
 import { addAcademicSubject, deleteAcademicSubject } from '@/api/publications.js';
 import { getApiErrorMessage } from '@/utils/apiErrors.js';
-import { PublicationStatement } from '@/utils/publicationStatements.js';
 
 const props = defineProps({
     publication: { type: Object, required: true },
@@ -47,9 +46,7 @@ const toast = useToast();
 const title = ref('');
 const saving = ref(false);
 
-const canEdit = computed(() => (
-    props.editable && Number(props.publication.statement) === PublicationStatement.Draft
-));
+const canEdit = computed(() => props.editable);
 
 const add = async () => {
     const value = title.value.trim();

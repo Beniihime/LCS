@@ -174,6 +174,7 @@ import {
     canUpdatePublication,
     canUpdatePublicationFormats,
     canUpdatePublicationStatementAsHead,
+    canUpdatePublicationsAsAdmin,
 } from '@/utils/publicationsPermissions.js';
 import {
     PublicationStatement,
@@ -211,11 +212,13 @@ const editVisible = ref(false);
 
 const isAuthor = computed(() => isPublicationAuthor(publication.value, currentUserId.value));
 
-const canEdit = computed(() => (
-    canUpdatePublication(permissionStore)
-    && isAuthor.value
-    && Number(publication.value?.statement) === PublicationStatement.Draft
-));
+const canEdit = computed(() => {
+    const statement = Number(publication.value?.statement);
+    const isAdminUpdate = canUpdatePublicationsAsAdmin(permissionStore);
+
+    return canUpdatePublication(permissionStore)
+        && (isAdminUpdate || (isAuthor.value && statement === PublicationStatement.Draft));
+});
 
 const canCreateFormats = computed(() => canCreatePublicationFormats(permissionStore));
 const canUpdateFormats = computed(() => canUpdatePublicationFormats(permissionStore));

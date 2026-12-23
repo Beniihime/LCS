@@ -27,11 +27,22 @@ const has = (store, resource, action) => (
     USE_MOCK_DATA || Boolean(store?.hasPermission?.(resource, action))
 );
 
-export const canCreatePublication = (store) => has(store, PUBLICATION_RESOURCES.AUTHOR, 'Create');
+export const canCreatePublication = (store) => (
+    has(store, PUBLICATION_RESOURCES.AUTHOR, 'Create')
+    || has(store, PUBLICATION_RESOURCES.ADMIN, 'Create')
+);
 
-export const canUpdatePublication = (store) => has(store, PUBLICATION_RESOURCES.AUTHOR, 'Update');
+export const canUpdatePublication = (store) => (
+    has(store, PUBLICATION_RESOURCES.AUTHOR, 'Update')
+    || has(store, PUBLICATION_RESOURCES.ADMIN, 'Update')
+);
 
-export const canDeletePublication = (store) => has(store, PUBLICATION_RESOURCES.AUTHOR, 'Delete');
+export const canUpdatePublicationsAsAdmin = (store) => has(store, PUBLICATION_RESOURCES.ADMIN, 'Update');
+
+export const canDeletePublication = (store) => (
+    has(store, PUBLICATION_RESOURCES.AUTHOR, 'Delete')
+    || has(store, PUBLICATION_RESOURCES.ADMIN, 'Delete')
+);
 
 export const canManagePublicationFormats = (store) => (
     has(store, PUBLICATION_RESOURCES.ADMIN, 'Create')
