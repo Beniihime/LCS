@@ -19,7 +19,7 @@ export const SERVICE_STATUS = {
  * Разделы без записи считаются работающими (live).
  */
 export const SERVICE_STATUS_BY_ID = {
-    publications: SERVICE_STATUS.LOCKED,
+    publications: SERVICE_STATUS.LIVE,
     employee: SERVICE_STATUS.PREVIEW,
     science: SERVICE_STATUS.PREVIEW,
     'project-office': SERVICE_STATUS.LOCKED,

@@ -8,6 +8,7 @@ import { useLogoutTransitionState } from '@/composables/logoutTransition.js';
 import { canAccessNewsManagement, hasNewsPermission } from '@/api/news.js';
 import { canManageSurveys } from '@/utils/surveyPermissions.js';
 import { canAccessBrs } from '@/utils/brsPermissions.js';
+import { canAccessPublications } from '@/utils/publicationsPermissions.js';
 
 const routes = [
     { 
@@ -333,6 +334,68 @@ const routes = [
                     }
                 },
             ] : []),
+            // Publications section
+            {
+                path: "/publications",
+                component: () => import('@/views/PublicationsLayout.vue'),
+                meta: {
+                    requiresAuth: true,
+                    requiresPublicationsAccess: true,
+                    publicationsSection: true,
+                },
+                children: [
+                    {
+                        path: "",
+                        component: () => import('@/views/PublicationsPage.vue'),
+                        name: 'Publications',
+                        meta: {
+                            title: 'Публикации'
+                        }
+                    },
+                    {
+                        path: "packages",
+                        component: () => import('@/views/PublicationsPackagesPage.vue'),
+                        name: 'PublicationsPackages',
+                        meta: {
+                            title: 'Пакеты изданий'
+                        }
+                    },
+                    {
+                        path: "institutes",
+                        component: () => import('@/views/PublicationsInstitutesPage.vue'),
+                        name: 'PublicationsInstitutes',
+                        meta: {
+                            title: 'Институты'
+                        }
+                    },
+                    {
+                        path: "academic-departments",
+                        component: () => import('@/views/PublicationsAcademicDepartmentsPage.vue'),
+                        name: 'PublicationsAcademicDepartments',
+                        meta: {
+                            title: 'Кафедры'
+                        }
+                    },
+                    {
+                        path: "review-departments",
+                        component: () => import('@/views/PublicationsReviewDepartmentsPage.vue'),
+                        name: 'PublicationsReviewDepartments',
+                        meta: {
+                            title: 'Проверяющие кафедры'
+                        }
+                    },
+                ]
+            },
+            {
+                path: "/publications/:id",
+                component: () => import('@/views/PublicationDetailsPage.vue'),
+                name: 'PublicationDetails',
+                meta: {
+                    requiresAuth: true,
+                    requiresPublicationsAccess: true,
+                    title: 'Публикация'
+                }
+            },
             // Requests section
             {
                 path: "/requests",
@@ -651,6 +714,12 @@ function navigate(method, to, args) {
     // Только query/hash — не анимируем.
     if (target.path === current.path) return method(to, ...args);
 
+    // Переключение вкладок раздела «Издания»: общий layout остаётся на месте,
+    // нижняя часть заменяется скелетоном без page-перехода.
+    const currentInPublications = current.matched.some(record => record.meta.publicationsSection);
+    const targetInPublications = target.matched.some(record => record.meta.publicationsSection);
+    if (currentInPublications && targetInPublications) return method(to, ...args);
+
     // Auth/public страницы: у них нет .content-body, нужен fade всего root.
     const rootFade = !target.matched.some(record => record.name === 'HomePage');
 
@@ -716,6 +785,10 @@ router.beforeEach(async (to, from) => {
     }
 
     if (to.meta.requiresBrsAccess && !canAccessBrs(permissionStore)) {
+        return { path: '/noAccess' };
+    }
+
+    if (to.meta.requiresPublicationsAccess && !canAccessPublications(permissionStore)) {
         return { path: '/noAccess' };
     }
 

@@ -7,6 +7,7 @@ import RtLogo from '@/assets/logo/rt.svg';
 const PUBLICATIONS_ITEM = {
     id: 'publications',
     name: 'Издания',
+    path: '/publications',
     icon: 'pi pi-book',
     description: 'Научные и учебные издания университета.',
 };

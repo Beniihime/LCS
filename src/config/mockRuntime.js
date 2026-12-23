@@ -19,4 +19,5 @@ export const searchInfraManagerUsers = mockModules['./mocks/infraManager.js']?.s
 export const faqMocks = mockModules['./mocks/faq.js']?.faqMocks ?? {};
 export const scheduleMocks = mockModules['./mocks/schedule.js']?.scheduleMocks ?? {};
 export const brsMocks = mockModules['./mocks/brs.js']?.brsMocks ?? { categories: [], clients: [], users: [] };
+export const publicationsMocks = mockModules['./mocks/publications.js']?.publicationsMocks ?? null;
 export const eventMocks = mockModules['./mocks/events.js']?.eventMocks ?? { events: [], tags: [] };
