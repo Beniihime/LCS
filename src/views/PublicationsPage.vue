@@ -134,7 +134,11 @@
                             <div class="pub-field pub-field--author">
                                 <span class="pub-field-label">Автор</span>
                                 <label class="pub-toggle">
-                                    <Checkbox v-model="filters.onlyMine" binary />
+                                    <Checkbox
+                                        v-model="filters.onlyMine"
+                                        binary
+                                        :disabled="!canReadByRole"
+                                    />
                                     <span>Только мои публикации</span>
                                 </label>
                             </div>
@@ -279,8 +283,8 @@ import { getApiErrorMessage } from '@/utils/apiErrors.js';
 import {
     canCreatePublication,
     canReadAcademicDepartments,
-    canReadAdminPublications,
     canReadInstitutes as canReadInstitutesPermission,
+    canReadPublicationsByRole,
     canReadReviewDepartments,
 } from '@/utils/publicationsPermissions.js';
 import {
@@ -411,6 +415,7 @@ const selectAllStatements = () => {
 
 
 const canCreate = computed(() => canCreatePublication(permissionStore));
+const canReadByRole = computed(() => canReadPublicationsByRole(permissionStore));
 const canReadInstitutes = computed(() => canReadInstitutesPermission(permissionStore));
 const canReadDepartments = computed(() => canReadAcademicDepartments(permissionStore));
 const canReadReview = computed(() => canReadReviewDepartments(permissionStore));
@@ -474,7 +479,7 @@ const resetFilters = () => {
     filters.year = '';
     filters.minPages = null;
     filters.maxPages = null;
-    filters.onlyMine = !canReadAdminPublications(permissionStore);
+    filters.onlyMine = !canReadByRole.value;
     applyFilters();
 };
 
@@ -530,7 +535,7 @@ onMounted(async () => {
         console.debug('Не удалось загрузить справочники публикаций:', loadError);
     }
 
-    filters.onlyMine = !canReadAdminPublications(permissionStore) && Boolean(currentUserId.value);
+    filters.onlyMine = !canReadByRole.value && Boolean(currentUserId.value);
     loadPublications(1);
 });
 </script>

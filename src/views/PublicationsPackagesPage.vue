@@ -230,7 +230,7 @@
                                 <span><strong>Закрыт:</strong> {{ formatDate(deptPkg.closedAt) }}</span>
                             </div>
 
-                            <div v-if="deptPkg.files?.length" class="pub-modal-sublist">
+                            <div v-if="canViewDetails && deptPkg.files?.length" class="pub-modal-sublist">
                                 <div class="pub-modal-sublabel">Файлы</div>
                                 <div
                                     v-for="file in deptPkg.files"
@@ -448,9 +448,9 @@ const buildIncludes = () => {
     const includes = {
         PackagesIncludes: {
             Pagination: { Page: 1, PageSize: 100 },
-            Includes: {
-                FilesIncludes: { Pagination: { Page: 1, PageSize: 100 } },
-            },
+            ...(canViewDetails.value
+                ? { Includes: { FilesIncludes: { Pagination: { Page: 1, PageSize: 100 } } } }
+                : {}),
         },
     };
 

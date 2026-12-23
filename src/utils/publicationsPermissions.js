@@ -47,6 +47,14 @@ export const canReadAdminPublications = (store) => has(store, PUBLICATION_RESOUR
 export const canViewPackageDetails = (store) => (
     has(store, PUBLICATION_RESOURCES.ADMIN, 'Read')
     || PUBLICATION_DIRECTOR_RESOURCES.some((resource) => has(store, resource, 'Read'))
+    || has(store, PUBLICATION_RESOURCES.DIRECTOR_INSTITUTE, 'Read')
+);
+
+export const canReadPublicationsByRole = (store) => (
+    has(store, PUBLICATION_RESOURCES.ADMIN, 'Read')
+    || PUBLICATION_DIRECTOR_RESOURCES.some((resource) => has(store, resource, 'Read'))
+    || has(store, PUBLICATION_RESOURCES.DIRECTOR_INSTITUTE, 'Read')
+    || has(store, PUBLICATION_RESOURCES.HEAD_OF_DEPARTMENT, 'Read')
 );
 
 export const canReadInstitutes = (store) => (
