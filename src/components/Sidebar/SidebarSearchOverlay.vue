@@ -191,6 +191,7 @@ const SEARCH_RESULTS_META_HEIGHT = 30;
 const SEARCH_FOOTER_HEIGHT = 38;
 const SEARCH_EMPTY_HEIGHT = 140;
 const SEARCH_LOADING_HEIGHT = 154;
+const SEARCH_GENIE_DURATION = 520;
 
 const showSearchFooter = computed(() => Boolean(
     !searchOverlayMorphing.value
@@ -552,7 +553,7 @@ const openSearchOverlay = async (mode = 'morph', originElement = null) => {
                 origin: genieOrigin,
                 open: false,
                 direction: 'left',
-                duration: 520,
+                duration: SEARCH_GENIE_DURATION,
                 easing: 'easeInOut',
                 curve: 'inOut',
                 zIndex: 1300,
@@ -720,7 +721,6 @@ const closeSearchOverlay = async (immediate = false) => {
             panel.style.boxShadow = transparent;
 
             try {
-                searchGenie.set({ fadeStart: 0.5 });
                 await searchGenie.hide({ snapshot: 'fresh' });
             } catch (error) {
                 console.warn('search genie close failed', error);
@@ -879,7 +879,7 @@ defineExpose({
 }
 
 .global-search.is-genie-closing .global-search-backdrop {
-    animation-duration: 560ms;
+    animation-duration: 240ms;
 }
 
 .global-search-field {

@@ -18,7 +18,6 @@
           v-else
           :collapsed="!isSidebarOpen"
           :guest="guest"
-          class="position-relative"
           @overlay-open="lockSidebarForOverlay"
           @overlay-close="lockSidebarForOverlay"
           @notifications-panel-open="handleNotificationsPanelOpen"
